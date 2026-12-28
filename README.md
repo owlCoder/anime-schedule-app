@@ -477,4 +477,4 @@ See [PRIVACY.md](PRIVACY.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+[Apache-2.0](LICENSE). Originally created by Danijel Jovanović, [Stative Software Solutions](https://stative.nl). If you distribute this work, or a work based on it, keep the [NOTICE](NOTICE) file.
