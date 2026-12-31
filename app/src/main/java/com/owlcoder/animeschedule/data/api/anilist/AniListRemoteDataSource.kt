@@ -133,7 +133,7 @@ class AniListRemoteDataSource @Inject constructor(
         const val AIRING_SCHEDULE_MAX_PAGES = 20
         const val SEARCH_PAGE_SIZE = 20
         const val SEASONAL_PAGE_SIZE = 50
-        const val SEASONAL_MAX_PAGES = 4
+        const val SEASONAL_MAX_PAGES = 20
     }
 }
 

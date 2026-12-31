@@ -119,7 +119,7 @@ class AnimeDetailRepositoryImpl @Inject constructor(
                 ProviderCall("AnimeSchedule") {
                     val item = alternativeDataSource.getByAniListId(storedId)
                         ?: malId?.let { alternativeDataSource.getByMalId(it) }
-                        ?: throw ProviderCallException("AnimeSchedule", message = "anime not found")
+                        ?: throw ProviderCallException("AnimeSchedule", message = "anime not found", notFound = true)
                     item.toDetailEntity(cached?.animeId ?: item.toInternalId(), nowEpoch)
                 }
             )

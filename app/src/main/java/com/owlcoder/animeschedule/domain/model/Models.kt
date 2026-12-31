@@ -111,7 +111,9 @@ data class MalListUpdate(
 /** One page of search results plus whether more pages exist — drives catalog pagination. */
 data class SearchPage(
     val results: List<AnimeSearchResult>,
-    val hasNextPage: Boolean
+    val hasNextPage: Boolean,
+    /** Who answered; later pages of the same search must come from the same place. */
+    val source: String? = null
 )
 
 data class AnimeSearchResult(

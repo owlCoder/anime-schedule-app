@@ -377,7 +377,7 @@ class ScheduleViewModel internal constructor(
     }
 
     private companion object {
-        const val SCHEDULE_REFRESH_TIMEOUT_MS = 12_000L
+        const val SCHEDULE_REFRESH_TIMEOUT_MS = 35_000L
         const val RECENTLY_CHANGED_COUNT = 15
     }
 }

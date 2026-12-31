@@ -15,7 +15,7 @@ class SearchViewModelTest {
     private class FakeSearch : SearchRepository {
         override val recentSearches = MutableStateFlow(listOf("Alpha", "Beta"))
         var search: suspend (String, Int) -> AppResult<SearchPage> = { _, _ -> AppResult.Success(SearchPage(emptyList(), false)) }
-        override suspend fun searchAnime(query: String, page: Int) = search(query, page)
+        override suspend fun searchAnime(query: String, page: Int, source: String?) = search(query, page)
         override suspend fun saveRecentSearch(query: String) { recentSearches.value = listOf(query) + recentSearches.value.filterNot { it == query } }
         override suspend fun clearRecentSearches() { recentSearches.value = emptyList() }
         override suspend fun removeRecentSearch(query: String) { recentSearches.value -= query }

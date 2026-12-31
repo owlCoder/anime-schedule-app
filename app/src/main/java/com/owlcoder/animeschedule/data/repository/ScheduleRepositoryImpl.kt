@@ -65,7 +65,7 @@ class ScheduleRepositoryImpl @Inject constructor(
         )
         return when (result) {
             is ProviderResult.Success -> {
-                airingEpisodeDao.upsertAll(result.value)
+                airingEpisodeDao.replaceRange(from, to, result.value)
                 AppResult.Success(Unit)
             }
             // An empty week is not an error, but nothing is worth writing either.

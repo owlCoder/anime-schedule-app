@@ -22,9 +22,15 @@ class AlternativeAnimeDataSource @Inject constructor(
         )
     }
 
-    suspend fun getAnimeScheduleSeason(season: String, year: Int): List<CatalogAnime> =
-        animeScheduleApi.getSeasonalAnime(year = year, season = season.lowercase())
-            .anime.map { it.toCatalogAnime() }
+    suspend fun getAnimeScheduleSeason(season: String, year: Int): List<CatalogAnime> {
+        val all = mutableListOf<CatalogAnime>()
+        for (page in 1..ANIME_SCHEDULE_MAX_SEASON_PAGES) {
+            val response = animeScheduleApi.getSeasonalAnime(year = year, season = season.lowercase(), page = page)
+            all += response.anime.map { it.toCatalogAnime() }
+            if (response.anime.isEmpty() || all.size >= response.totalAmount) break
+        }
+        return all
+    }
 
     suspend fun getByAniListId(id: Int): CatalogAnime? =
         animeScheduleApi.getByAniListId(id).anime.firstOrNull()?.toCatalogAnime()
@@ -147,7 +153,8 @@ class AlternativeAnimeDataSource @Inject constructor(
 
     private companion object {
         const val KITSU_PAGE_SIZE = 20
-        const val KITSU_MAX_SEASON_RESULTS = 100
+        const val KITSU_MAX_SEASON_RESULTS = 1_000
         const val ANIME_SCHEDULE_PAGE_SIZE = 18
+        const val ANIME_SCHEDULE_MAX_SEASON_PAGES = 40
     }
 }

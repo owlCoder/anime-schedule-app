@@ -95,7 +95,7 @@ interface SettingsRepository {
 interface SearchRepository {
     val recentSearches: Flow<List<String>>
 
-    suspend fun searchAnime(query: String, page: Int = 0): AppResult<SearchPage>
+    suspend fun searchAnime(query: String, page: Int = 0, source: String? = null): AppResult<SearchPage>
     suspend fun saveRecentSearch(query: String)
     suspend fun clearRecentSearches()
     suspend fun removeRecentSearch(query: String)

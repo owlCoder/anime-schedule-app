@@ -57,6 +57,7 @@ class SearchViewModel @Inject constructor(
     private var searchJob: Job? = null
     private var loadMoreJob: Job? = null
     private var currentPage = 0
+    private var currentSource: String? = null
 
     sealed interface UpdateEvent {
         data object Success : UpdateEvent
@@ -127,6 +128,7 @@ class SearchViewModel @Inject constructor(
         searchJob?.cancel()
         loadMoreJob?.cancel()
         currentPage = 0
+        currentSource = null
         if (query.length < MIN_QUERY_LENGTH) {
             _search.value = SearchUiState(query = query)
             return
@@ -142,6 +144,7 @@ class SearchViewModel @Inject constructor(
             if (requestGeneration != generation) return@launch
             when (result) {
                 is AppResult.Success -> _search.update {
+                    currentSource = result.data.source
                     it.copy(
                         results = result.data.results.distinctBy { result -> result.anilistId },
                         isLoading = false,
@@ -162,7 +165,7 @@ class SearchViewModel @Inject constructor(
         val requestGeneration = generation
         _search.update { it.copy(isLoadingMore = true, loadMoreError = false) }
         loadMoreJob = viewModelScope.launch {
-            val result = try { searchRepository.searchAnime(state.query, page = currentPage + 1) }
+            val result = try { searchRepository.searchAnime(state.query, page = currentPage + 1, source = currentSource) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) {
                 if (requestGeneration == generation) _search.update { it.copy(isLoadingMore = false, loadMoreError = true) }

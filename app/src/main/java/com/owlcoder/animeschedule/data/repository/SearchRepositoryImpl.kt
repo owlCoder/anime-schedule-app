@@ -28,6 +28,7 @@ import com.owlcoder.animeschedule.data.provider.requireProviderData
 import com.owlcoder.animeschedule.data.mapper.toDetailEntity
 
 private const val MIN_QUERY_LENGTH = 2
+private const val CACHE_SOURCE = "Cache"
 
 @Singleton
 class SearchRepositoryImpl @Inject constructor(
@@ -50,13 +51,16 @@ class SearchRepositoryImpl @Inject constructor(
     override suspend fun clearRecentSearches() = recentSearchesDataStore.clear()
     override suspend fun removeRecentSearch(query: String) = recentSearchesDataStore.remove(query)
 
-    override suspend fun searchAnime(query: String, page: Int): AppResult<SearchPage> {
+    override suspend fun searchAnime(query: String, page: Int, source: String?): AppResult<SearchPage> {
         val normalized = query.trim()
         if (normalized.length < MIN_QUERY_LENGTH) {
             return AppResult.Success(SearchPage(emptyList(), hasNextPage = false))
         }
         val listEntries = malListEntryDao.getAll().first().associate { it.malId to it.toDomain() }
 
+        if (source == CACHE_SOURCE) {
+            return searchCachedTitles(normalized, page, ProviderResult.Exhausted(emptyList()))
+        }
         val result = providerOrchestrator.firstSuccessful(
             operation = ProviderOperation.SEARCH,
             calls = listOf(
@@ -77,12 +81,17 @@ class SearchRepositoryImpl @Inject constructor(
                     alternativeDataSource.searchAnimeSchedule(normalized, page + 1)
                         .toSearchPageAndCache(listEntries)
                 }
-            )
+            ).filter { source == null || it.provider == source }
         )
 
         return when (result) {
-            is ProviderResult.Success -> AppResult.Success(result.value)
-            is ProviderResult.Exhausted -> searchCachedTitles(normalized, page, result)
+            is ProviderResult.Success -> AppResult.Success(result.value.copy(source = result.provider))
+            // A failed later page stays an error: results from elsewhere would repeat or skip titles.
+            is ProviderResult.Exhausted -> if (source == null) {
+                searchCachedTitles(normalized, page, result)
+            } else {
+                AppResult.Error(AppError.Network(result.failures.lastOrNull()?.message))
+            }
         }
     }
 
@@ -98,7 +107,7 @@ class SearchRepositoryImpl @Inject constructor(
     ): AppResult<SearchPage> {
         val cached = (offlineCatalogDataSource.search(query, page) as? AppResult.Success)?.data
         return when {
-            cached != null && cached.results.isNotEmpty() -> AppResult.Success(cached)
+            cached != null && cached.results.isNotEmpty() -> AppResult.Success(cached.copy(source = CACHE_SOURCE))
             exhausted.failures.isNotEmpty() ->
                 AppResult.Error(AppError.Network(exhausted.failures.last().message))
             else -> AppResult.Success(SearchPage(emptyList(), hasNextPage = false))

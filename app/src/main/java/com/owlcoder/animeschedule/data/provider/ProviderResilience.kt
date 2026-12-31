@@ -18,8 +18,9 @@ enum class ProviderOperation(
 ) {
     SEARCH(providerTimeoutMs = 3_000L, totalBudgetMs = 8_000L),
     DETAIL(providerTimeoutMs = 4_000L, totalBudgetMs = 8_000L),
-    SEASON(providerTimeoutMs = 5_000L, totalBudgetMs = 10_000L),
-    SCHEDULE(providerTimeoutMs = 6_000L, totalBudgetMs = 12_000L)
+    // Both walk several pages before they have an answer.
+    SEASON(providerTimeoutMs = 20_000L, totalBudgetMs = 35_000L),
+    SCHEDULE(providerTimeoutMs = 25_000L, totalBudgetMs = 30_000L)
 }
 
 enum class ProviderFailureKind {
@@ -42,7 +43,9 @@ class ProviderCallException(
     val provider: String,
     val statusCode: Int? = null,
     val retryAfterSeconds: Long? = null,
-    message: String? = null
+    message: String? = null,
+    /** The source answered and does not have it: nothing to retry and nothing wrong with the source. */
+    val notFound: Boolean = false
 ) : IOException(message)
 
 fun <T> AppResult<T>.requireProviderData(provider: String): T = when (this) {
@@ -51,7 +54,8 @@ fun <T> AppResult<T>.requireProviderData(provider: String): T = when (this) {
         provider = provider,
         statusCode = error.providerStatusCode(),
         retryAfterSeconds = (error as? AppError.RateLimit)?.retryAfterSeconds,
-        message = error.toString()
+        message = error.toString(),
+        notFound = error == AppError.NoCache
     )
 }
 
@@ -63,8 +67,9 @@ private fun AppError.providerStatusCode(): Int? = when (this) {
         val normalized = message.lowercase()
         Regex("\\b(401|403|429|5\\d{2})\\b").find(message)?.value?.toIntOrNull()
             ?: when {
-                "forbidden" in normalized || "unauthorized" in normalized ||
-                    "temporarily disabled" in normalized -> 403
+                // An announced outage ends on its own, unlike rejected credentials.
+                "temporarily disabled" in normalized -> 503
+                "forbidden" in normalized || "unauthorized" in normalized -> 403
                 "rate limit" in normalized || "too many requests" in normalized -> 429
                 else -> null
             }
@@ -159,8 +164,8 @@ class ProviderHealthStore @Inject constructor(
     companion object {
         private const val TRANSIENT_FAILURE_THRESHOLD = 3
         private const val TRANSIENT_FAILURE_WINDOW_MS = 5 * 60 * 1_000L
-        private const val TRANSIENT_OPEN_MS = 5 * 60 * 1_000L
-        private const val AUTHENTICATION_OPEN_MS = 6 * 60 * 60 * 1_000L
+        private const val TRANSIENT_OPEN_MS = 60 * 1_000L
+        private const val AUTHENTICATION_OPEN_MS = 10 * 60 * 1_000L
         private const val DEFAULT_RATE_LIMIT_OPEN_SECONDS = 60L
     }
 }
@@ -204,7 +209,7 @@ class ProviderOrchestrator @Inject constructor(
 
             try {
                 val value = withTimeout(minOf(operation.providerTimeoutMs, remainingMs)) {
-                    call.block()
+                    retryingDroppedConnection(call)
                 }
                 healthStore.recordSuccess(call.provider)
                 if (call.isUsable(value)) {
@@ -238,12 +243,23 @@ class ProviderOrchestrator @Inject constructor(
         return ProviderResult.Exhausted(failures)
     }
 
+    /** A dropped connection or a server error gets one more attempt inside the same time limit. */
+    private suspend fun <T> retryingDroppedConnection(call: ProviderCall<T>): T = try {
+        call.block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        if (classify(call.provider, error).kind != ProviderFailureKind.TRANSIENT) throw error
+        call.block()
+    }
+
     private fun classify(provider: String, error: Exception): ProviderFailure {
         val providerError = error as? ProviderCallException
         val statusCode = providerError?.statusCode ?: (error as? HttpException)?.code()
         val retryAfter = providerError?.retryAfterSeconds
             ?: (error as? HttpException)?.response()?.headers()?.get("Retry-After")?.toLongOrNull()
         val kind = when {
+            providerError?.notFound == true -> ProviderFailureKind.PERMANENT
             statusCode == 429 -> ProviderFailureKind.RATE_LIMITED
             statusCode == 401 || statusCode == 403 -> ProviderFailureKind.AUTHENTICATION
             statusCode != null && statusCode in 500..599 -> ProviderFailureKind.TRANSIENT

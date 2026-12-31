@@ -109,7 +109,13 @@ class SeasonalViewModel @Inject constructor(
         val targetYear = (year ?: _uiState.value.year).coerceIn(1940, LocalDate.now().year + 2)
         val requestGeneration = ++generation
         _uiState.update {
+            // Titles of the previous season must not stay under the new season's heading.
+            val changed = targetSeason != it.season || targetYear != it.year
             it.copy(
+                allItems = if (changed) emptyList() else it.allItems,
+                filteredItems = if (changed) emptyList() else it.filteredItems,
+                availableGenres = if (changed) emptyList() else it.availableGenres,
+                availableFormats = if (changed) emptyList() else it.availableFormats,
                 season = targetSeason,
                 year = targetYear,
                 isLoading = true,
