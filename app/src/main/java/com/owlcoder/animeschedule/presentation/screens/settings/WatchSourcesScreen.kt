@@ -88,7 +88,10 @@ fun WatchSourcesBottomSheet(
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     var external by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
     fun openEditor(source: WatchSource?) {
+        saveFailed = false
         editingSource = source
         name = source?.name.orEmpty()
         url = source?.urlTemplate.orEmpty()
@@ -103,6 +106,11 @@ fun WatchSourcesBottomSheet(
         // Retain the outgoing form until its exit finishes; the next editor initializes anew.
         editing = false
     }
+    val onSaved = { saved: Boolean ->
+        saving = false
+        saveFailed = !saved
+        if (saved) leaveEditor()
+    }
     AppSheet(
         onDismissRequest = onDismiss,
         onNavigateBack = { if (editing) { leaveEditor(); true } else false },
@@ -111,19 +119,26 @@ fun WatchSourcesBottomSheet(
         trailingContent = {
             if (editing) AppButton(stringResource(R.string.common_save), {
                 val source = editingSource
-                if (source == null) viewModel.addSource(name.trim(), url.trim(), external)
-                else viewModel.updateSource(source, name.trim(), url.trim(), external)
-                leaveEditor()
+                saving = true
+                saveFailed = false
+                if (source == null) viewModel.addSource(name.trim(), url.trim(), external, onSaved)
+                else viewModel.updateSource(source, name.trim(), url.trim(), external, onSaved)
             }, variant = AppButtonVariant.Plain, icon = Icons.Default.Save,
-                enabled = name.isNotBlank() && isValidWatchSourceTemplate(url.trim()))
+                enabled = !saving && name.isNotBlank() && isValidWatchSourceTemplate(url.trim()))
             else GlassIconButton(Icons.Default.Add, stringResource(R.string.watch_sources_add), { openEditor(null) })
         },
     ) {
         SheetPageTransition(editing, isRoot = { !it }) { editorPage ->
             if (editorPage) Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SourceForm(name, { name = it }, url, { url = it }, external, { external = it })
+                if (saveFailed) Text(
+                    stringResource(R.string.common_save_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("source-save-failed"),
+                )
                 editingSource?.let { source ->
-                    AppButton(stringResource(R.string.watch_sources_delete), { viewModel.deleteSource(source); leaveEditor() }, Modifier.fillMaxWidth(), enabled = editing, variant = AppButtonVariant.Destructive, icon = Icons.Default.DeleteOutline)
+                    AppButton(stringResource(R.string.watch_sources_delete), { saving = true; saveFailed = false; viewModel.deleteSource(source, onSaved) }, Modifier.fillMaxWidth(), enabled = editing && !saving, variant = AppButtonVariant.Destructive, icon = Icons.Default.DeleteOutline)
                 }
                 AppButton(stringResource(R.string.common_cancel), leaveEditor, Modifier.fillMaxWidth(), variant = AppButtonVariant.Secondary, icon = Icons.Default.Close)
             } else WatchSourcesContent(sources, Modifier.fillMaxWidth().heightIn(max = 590.dp), { openEditor(null) }, { openEditor(it) }, viewModel::setOpenExternally)

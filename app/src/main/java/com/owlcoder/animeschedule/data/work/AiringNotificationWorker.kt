@@ -61,7 +61,7 @@ class AiringNotificationWorker @AssistedInject constructor(
 
         val muted = watchToolsStore.data.first().mutedNotifications.keys
         val now = System.currentTimeMillis() / 1000L
-        val existingIds = notificationDao.getAllIds().toSet()
+        val existingIds = notificationDao.getAllIds().toSet() + notificationActionsDao.getAllIds()
         // The first run catches up on the last day. Afterwards the window is deliberately much
         // wider than the 15 minute period: Doze can postpone periodic work by hours, and an
         // episode that aired in the gap must still notify. Episodes already notified are

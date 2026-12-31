@@ -1,5 +1,7 @@
 package com.owlcoder.animeschedule.presentation.screens.settings
 
+import kotlin.coroutines.cancellation.CancellationException
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,43 +21,47 @@ class WatchSourcesViewModel @Inject constructor(
     val sources: StateFlow<List<WatchSource>> = repository.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun addSource(name: String, urlTemplate: String, openExternally: Boolean) {
-        viewModelScope.launch {
-            repository.add(
-                name,
-                urlTemplate,
-                faviconUrl(urlTemplate),
-                openExternally,
-            )
+    fun addSource(name: String, urlTemplate: String, openExternally: Boolean, onResult: (Boolean) -> Unit = {}) =
+        save(onResult) {
+            repository.add(name, urlTemplate, faviconUrl(urlTemplate), openExternally)
         }
-    }
 
     fun updateSource(
         source: WatchSource,
         name: String,
         urlTemplate: String,
         openExternally: Boolean,
-    ) {
-        viewModelScope.launch {
-            repository.update(
-                source.copy(
-                    name = name,
-                    urlTemplate = urlTemplate,
-                    faviconUrl = faviconUrl(urlTemplate),
-                    openExternally = openExternally,
-                ),
-            )
-        }
+        onResult: (Boolean) -> Unit = {},
+    ) = save(onResult) {
+        repository.update(
+            source.copy(
+                name = name,
+                urlTemplate = urlTemplate,
+                faviconUrl = faviconUrl(urlTemplate),
+                openExternally = openExternally,
+            ),
+        )
     }
 
-    fun setOpenExternally(source: WatchSource, openExternally: Boolean) {
-        viewModelScope.launch {
-            repository.update(source.copy(openExternally = openExternally))
-        }
-    }
+    fun setOpenExternally(source: WatchSource, openExternally: Boolean) =
+        save { repository.update(source.copy(openExternally = openExternally)) }
 
-    fun deleteSource(source: WatchSource) {
-        viewModelScope.launch { repository.delete(source) }
+    fun deleteSource(source: WatchSource, onResult: (Boolean) -> Unit = {}) =
+        save(onResult) { repository.delete(source) }
+
+    private fun save(onResult: (Boolean) -> Unit = {}, write: suspend () -> Unit) {
+        viewModelScope.launch {
+            val saved = try {
+                write()
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("WatchSources", "Saving a watch source failed", error)
+                false
+            }
+            onResult(saved)
+        }
     }
 
     private fun faviconUrl(urlTemplate: String): String? {

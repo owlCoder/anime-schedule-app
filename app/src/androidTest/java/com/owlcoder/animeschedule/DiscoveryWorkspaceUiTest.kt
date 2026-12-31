@@ -155,7 +155,7 @@ class DiscoveryWorkspaceUiTest {
         lateinit var vm: SearchViewModel
         val repo = object : SearchRepository {
             override val recentSearches = flowOf(emptyList<String>())
-            override suspend fun searchAnime(query: String, page: Int) = AppResult.Success(SearchPage(searchItems, false))
+            override suspend fun searchAnime(query: String, page: Int, source: String?) = AppResult.Success(SearchPage(searchItems, false))
             override suspend fun saveRecentSearch(query: String) {}
             override suspend fun clearRecentSearches() {}
             override suspend fun removeRecentSearch(query: String) {}
@@ -184,7 +184,7 @@ class DiscoveryWorkspaceUiTest {
         lateinit var vm: SearchViewModel
         val repo = object : SearchRepository {
             override val recentSearches = flowOf(listOf(recent))
-            override suspend fun searchAnime(query: String, page: Int) =
+            override suspend fun searchAnime(query: String, page: Int, source: String?) =
                 AppResult.Success(SearchPage(if (query == "no matches") emptyList() else searchItems, false))
             override suspend fun saveRecentSearch(query: String) = Unit
             override suspend fun clearRecentSearches() = Unit
@@ -267,7 +267,7 @@ class DiscoveryWorkspaceUiTest {
         lateinit var vm: SearchViewModel
         val repo=object:SearchRepository {
             override val recentSearches=flowOf(emptyList<String>())
-            override suspend fun searchAnime(query:String,page:Int)=AppResult.Success(SearchPage(searchItems,false))
+            override suspend fun searchAnime(query:String,page:Int, source: String?)=AppResult.Success(SearchPage(searchItems,false))
             override suspend fun saveRecentSearch(query:String)=Unit
             override suspend fun clearRecentSearches()=Unit
             override suspend fun removeRecentSearch(query:String)=Unit

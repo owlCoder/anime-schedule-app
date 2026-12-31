@@ -1,5 +1,10 @@
 package com.owlcoder.animeschedule.presentation.screens.watch
 
+import com.owlcoder.animeschedule.presentation.components.AppErrorState
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.Refresh
+import android.webkit.WebResourceError
+import android.graphics.Bitmap
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
@@ -67,6 +72,7 @@ fun WatchScreen(
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var isLoading by remember { mutableStateOf(true) }
+    var loadFailed by remember { mutableStateOf(false) }
     var isVideoFullscreen by remember { mutableStateOf(false) }
     var fullscreenChromeClient by remember { mutableStateOf<VideoFullscreenChromeClient?>(null) }
     val context = LocalContext.current
@@ -77,6 +83,14 @@ fun WatchScreen(
     // Fallback state preservation for process/config recreation. MainActivity also handles
     // orientation changes directly, so normal rotation keeps the same live WebView instance.
     var webViewBundle by rememberSaveable { mutableStateOf<Bundle?>(null) }
+
+    fun reloadPage() {
+        val active = webView ?: return
+        loadFailed = false
+        isLoading = true
+        // A page that never loaded has nothing to reload.
+        if (active.url == null && isWebUrl(url)) active.loadUrl(url) else active.reload()
+    }
 
     BackHandler {
         val chromeClient = fullscreenChromeClient
@@ -120,6 +134,24 @@ fun WatchScreen(
                         }
 
                         webViewClient = object : WebViewClient() {
+                            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                super.onPageStarted(view, url, favicon)
+                                loadFailed = false
+                            }
+
+                            override fun onReceivedError(
+                                view: WebView?,
+                                request: WebResourceRequest?,
+                                error: WebResourceError?,
+                            ) {
+                                super.onReceivedError(view, request, error)
+                                // A missing image or blocked advert leaves the page usable.
+                                if (request?.isForMainFrame == true) {
+                                    loadFailed = true
+                                    isLoading = false
+                                }
+                            }
+
                             override fun onPageCommitVisible(view: WebView?, url: String?) {
                                 super.onPageCommitVisible(view, url)
                                 view?.installPopupGuard()
@@ -195,6 +227,23 @@ fun WatchScreen(
                 }
             }
 
+            if (loadFailed) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surface),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppErrorState(
+                        title = stringResource(R.string.watch_load_error),
+                        message = stringResource(R.string.watch_load_error_message),
+                        retryLabel = stringResource(R.string.watch_reload),
+                        onRetry = ::reloadPage,
+                        modifier = Modifier.testTag("watch-load-error"),
+                    )
+                }
+            }
+
             GlassChrome(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -232,6 +281,13 @@ fun WatchScreen(
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                     )
+                    IconButton(onClick = ::reloadPage, modifier = Modifier.size(48.dp).testTag("watch-reload")) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.watch_reload),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
             }
         }

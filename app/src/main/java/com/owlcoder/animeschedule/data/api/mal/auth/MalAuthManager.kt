@@ -32,6 +32,7 @@ class MalAuthManager @Inject constructor(
     private val workScheduler: com.owlcoder.animeschedule.domain.repository.WorkScheduler? = null,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context? = null,
     private val database: com.owlcoder.animeschedule.data.local.db.AnimeScheduleDatabase? = null,
+    private val notificationDao: com.owlcoder.animeschedule.data.local.db.NotificationDao? = null,
 ) {
     private val refreshMutex = Mutex()
 
@@ -179,6 +180,7 @@ class MalAuthManager @Inject constructor(
             malListEntryDao.deleteAll()
             pendingListUpdateDao.deleteAll()
             notificationActionDao?.deleteAll()
+            notificationDao?.deleteAll()
         }
         if (database == null) clear() else database.withTransaction { clear() }
     }

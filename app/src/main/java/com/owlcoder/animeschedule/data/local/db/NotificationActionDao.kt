@@ -16,6 +16,9 @@ interface NotificationActionDao {
     suspend fun finishSnooze(id: Int, generation: Int)
     @Query("SELECT * FROM notification_actions WHERE snoozedUntilEpochMs IS NOT NULL AND progressHandled = 0")
     suspend fun pendingSnoozes(): List<NotificationActionEntity>
+    /** Every alert ever raised for the signed-in account, including ones since removed from the inbox. */
+    @Query("SELECT notificationId FROM notification_actions")
+    suspend fun getAllIds(): List<Int>
     @Query("DELETE FROM notification_actions")
     suspend fun deleteAll()
 }

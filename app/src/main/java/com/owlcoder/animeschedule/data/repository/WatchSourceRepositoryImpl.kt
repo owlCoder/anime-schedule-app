@@ -1,5 +1,12 @@
 package com.owlcoder.animeschedule.data.repository
 
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.flow.first
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.core.DataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -33,20 +40,32 @@ private val defaultSources = listOf(
     )
 )
 
+private val SEEDED = booleanPreferencesKey("watch_sources_seeded")
+
 @Singleton
 class WatchSourceRepositoryImpl @Inject constructor(
-    private val dao: WatchSourceDao
+    private val dao: WatchSourceDao,
+    private val dataStore: DataStore<Preferences>
 ) : WatchSourceRepository {
+
+    private val seeding = Mutex()
 
     override fun getAll(): Flow<List<WatchSource>> =
         dao.getAll()
             .onStart { seedDefaultsIfEmpty() }
             .map { list -> list.map { it.toDomain() } }
 
-    private suspend fun seedDefaultsIfEmpty() {
+    /** Offers the starting sources once; an emptied list is the user's choice and stays empty. */
+    private suspend fun seedDefaultsIfEmpty() = seeding.withLock {
+        if (dataStore.data.first()[SEEDED] == true) return@withLock
         if (dao.nextSortOrder() == 0) {
             defaultSources.forEach { dao.insert(it) }
         }
+        markSeeded()
+    }
+
+    private suspend fun markSeeded() {
+        dataStore.edit { it[SEEDED] = true }
     }
 
     override suspend fun add(name: String, urlTemplate: String, faviconUrl: String?, openExternally: Boolean) {
@@ -66,6 +85,7 @@ class WatchSourceRepositoryImpl @Inject constructor(
     }
 
     override suspend fun delete(source: WatchSource) {
+        markSeeded()
         dao.delete(source.toEntity())
     }
 }

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="detail_tracking_unavailable">Podaci za praćenje ovog naslova na MyAnimeList-u trenutno nisu dostupni.</string>
+    <string name="common_save_failed">Izmena nije sačuvana. Pokušaj ponovo.</string>
+    <string name="watch_load_error">Stranica nije otvorena</string>
+    <string name="watch_load_error_message">Proveri vezu ili ponovo učitaj izvor.</string>
+    <string name="watch_reload">Ponovo učitaj stranicu</string>
 </resources>

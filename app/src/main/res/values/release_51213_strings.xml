@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="detail_tracking_unavailable">MyAnimeList tracking information is unavailable for this title.</string>
+    <string name="common_save_failed">Could not save this change. Please try again.</string>
+    <string name="watch_load_error">Could not open this page</string>
+    <string name="watch_load_error_message">Check your connection or try reloading the source.</string>
+    <string name="watch_reload">Reload page</string>
 </resources>
