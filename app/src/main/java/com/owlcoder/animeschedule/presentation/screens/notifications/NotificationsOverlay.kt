@@ -21,7 +21,6 @@ import com.owlcoder.animeschedule.R
 import com.owlcoder.animeschedule.core.time.currentDateFlow
 import com.owlcoder.animeschedule.domain.model.*
 import com.owlcoder.animeschedule.presentation.components.*
-import com.owlcoder.animeschedule.presentation.screens.discovery.DiscoveryChip
 import com.owlcoder.animeschedule.presentation.screens.schedule.LocalScheduleZone
 import java.time.Instant
 import java.time.LocalDate
@@ -69,7 +68,7 @@ fun NotificationsOverlay(onAnimeClick: (Int) -> Unit, onDismiss: () -> Unit,
         SheetPageTransition(showTools, isRoot = { !it }) { toolsPage ->
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 650.dp).testTag(if (toolsPage) "notif-tools-list" else "notif-history"),
                 state = if (toolsPage) toolsState else historyState,
-                verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 10.dp)) {
+                verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 10.dp)) {
                 if (toolsPage) {
                     item { Text(stringResource(R.string.notif_sort), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(NotificationSort.entries, key = { "sort-$it" }) { option ->
@@ -88,18 +87,17 @@ fun NotificationsOverlay(onAnimeClick: (Int) -> Unit, onDismiss: () -> Unit,
                         SegmentOption(stringResource(R.string.notif_tab_unread), Icons.Default.MarkEmailUnread, unread.size),
                         SegmentOption(stringResource(R.string.notif_tab_read), Icons.Default.MarkEmailRead, read.size)), selectedTab,
                         { selectedTab = it; confirmClear = false; finishInput() }) }
-                    item("periods") { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NotificationPeriod.entries.chunked(2).forEach { row ->
-                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { option -> DiscoveryChip(stringResource(when (option) {
-                                    NotificationPeriod.ALL -> R.string.notif_period_all
-                                    NotificationPeriod.TODAY -> R.string.notif_period_today
-                                    NotificationPeriod.WEEK -> R.string.notif_period_week
-                                    NotificationPeriod.MONTH -> R.string.notif_period_month
-                                }), Icons.Default.DateRange, option == period, { period = option; finishInput() }, Modifier.weight(1f).fillMaxHeight().testTag("notif-period-$option")) }
-                            }
-                        }
-                    } }
+                    item("periods") {
+                        val periods = NotificationPeriod.entries
+                        AppSegmentedControl(periods.map { option ->
+                            SegmentOption(stringResource(when (option) {
+                                NotificationPeriod.ALL -> R.string.notif_period_all
+                                NotificationPeriod.TODAY -> R.string.notif_period_today
+                                NotificationPeriod.WEEK -> R.string.notif_period_week
+                                NotificationPeriod.MONTH -> R.string.notif_period_month
+                            }), Icons.Default.DateRange, testTag = "notif-period-$option")
+                        }, periods.indexOf(period), { period = periods[it]; finishInput() }, compact = true, minSegmentWidth = 76.dp)
+                    }
                     if (selectedTab == 1 && read.isNotEmpty()) item("clear") {
                         if (confirmClear) Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,10 +118,20 @@ fun NotificationsOverlay(onAnimeClick: (Int) -> Unit, onDismiss: () -> Unit,
                         }
                     }
                     grouped.forEach { (date, rows) ->
-                        item("day-${date.toEpochDay()}") { Text(date.format(formatter), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold) }
-                        items(rows, key = { "notification-${it.id}" }) { notification -> NotificationCard(notification, onClick = {
-                            viewModel.markRead(notification.id); onDismiss(); onAnimeClick(notification.animeId)
-                        }, onReadChange = { read -> viewModel.setRead(notification.id, read) }, readActionEnabled = !marking) }
+                        item("day-${date.toEpochDay()}") { Text(date.format(formatter), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold) }
+                        item("group-${date.toEpochDay()}") {
+                            Column(Modifier.fillMaxWidth()) {
+                                rows.forEachIndexed { index, notification ->
+                                    key(notification.id) {
+                                        GroupedRow(index, rows.size, separatorInset = 74.dp) {
+                                            NotificationCard(notification, onClick = {
+                                                viewModel.markRead(notification.id); onDismiss(); onAnimeClick(notification.animeId)
+                                            }, onReadChange = { read -> viewModel.setRead(notification.id, read) }, readActionEnabled = !marking)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -1,10 +1,21 @@
 package com.owlcoder.animeschedule.presentation.screens.detail
 
+import com.owlcoder.animeschedule.presentation.components.AppSystemBarAppearance
+import androidx.compose.animation.fadeOut
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.owlcoder.animeschedule.presentation.components.GroupedRow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +35,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
@@ -207,10 +216,19 @@ fun AnimeDetailScreen(
             else -> {
                 val detail = uiState.detail ?: return@Scaffold
                 val sortedRelations = remember(detail.relations) { sortRelatedAnime(detail.relations) }
+                val listState = rememberLazyListState()
+                val heroGone = with(androidx.compose.ui.platform.LocalDensity.current) { 180.dp.toPx() }
+                val collapsed by remember(listState, heroGone) {
+                    derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > heroGone }
+                }
+                // Over the artwork the status icons are white; over the page they follow the theme.
+                AppSystemBarAppearance(statusBarOnImagery = !collapsed)
+                Box(Modifier.fillMaxSize().padding(innerPadding)) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding).navigationBarsPadding(),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                     contentPadding = PaddingValues(bottom = 56.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     item(key = "hero", contentType = "hero") {
                         DetailHero(detail = detail, onBack = onBack, onShare = {
@@ -313,6 +331,26 @@ fun AnimeDetailScreen(
                         }
                     }
                 }
+                androidx.compose.animation.AnimatedVisibility(collapsed, enter = fadeIn(), exit = fadeOut()) {
+                    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))) {
+                        Row(
+                            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_back), onBack)
+                            Text(
+                                detail.titleRomaji ?: detail.titleEnglish.orEmpty(),
+                                Modifier.weight(1f).padding(end = 48.dp),
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+                }
             }
         }
     }
@@ -374,35 +412,31 @@ private fun DetailHero(detail: AnimeDetail, onBack: () -> Unit, onShare: () -> U
     val motion = LocalMotionPolicy.current
     var revealed by remember(detail.animeId) { mutableStateOf(false) }
     LaunchedEffect(detail.animeId) { revealed = true }
-    val metadata = listOfNotNull(
-        com.owlcoder.animeschedule.presentation.screens.discovery.discoveryFormatLabel(detail.format),
-        detail.seasonYear?.toString(),
-        detail.episodes?.let { "$it ep" },
-        (detail.averageScore ?: detail.meanScore)?.let { "★ ${formatCommunityScore(it)}" },
+    val facts = listOfNotNull(
+        (detail.averageScore ?: detail.meanScore)?.let { Icons.Default.Star to formatCommunityScore(it) },
+        detail.episodes?.let { Icons.Default.PlayCircle to "$it ep" },
+        com.owlcoder.animeschedule.presentation.screens.discovery.discoveryFormatLabel(detail.format)?.let { Icons.Default.Tv to it },
+        detail.seasonYear?.let { Icons.Default.CalendarMonth to it.toString() },
     )
 
-    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-    Box(modifier = Modifier.fillMaxWidth().height(280.dp + (140 * (fontScale - 1)).dp)) {
-        AsyncImage(
-            model = detail.bannerImageUrl ?: detail.coverImageUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0f to Color.Black.copy(alpha = 0.56f),
-                        0.24f to Color.Black.copy(alpha = 0.36f),
-                        0.42f to Color.Black.copy(alpha = 0.18f),
-                        0.66f to Color.Black.copy(alpha = 0.56f),
-                        0.86f to Color.Black.copy(alpha = 0.82f),
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(232.dp)) {
+            AsyncImage(
+                model = detail.bannerImageUrl ?: detail.coverImageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.45f),
+                        0.45f to Color.Transparent,
                         1f to MaterialTheme.colorScheme.background,
                     ),
                 ),
-            ),
-        )
+            )
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -426,63 +460,55 @@ private fun DetailHero(detail: AnimeDetail, onBack: () -> Unit, onShare: () -> U
         }
         AnimatedVisibility(
             visible = revealed,
-            modifier = Modifier.align(Alignment.BottomStart),
+            modifier = Modifier.fillMaxWidth().padding(top = 116.dp),
             enter = fadeIn(animationSpec = motion.iosTween(IosMotion.Standard)) +
                 slideInVertically(
                     animationSpec = motion.iosTween(IosMotion.Standard),
-                    initialOffsetY = { if (motion.animationsEnabled) it / 6 else 0 },
+                    initialOffsetY = { if (motion.animationsEnabled) it / 8 else 0 },
                 ),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(Color.Black.copy(alpha = 0.68f))
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 MediaThumbnail.Large(
                     url = detail.coverImageUrl,
                     contentDescription = title,
                     modifier = Modifier
-                        .size(width = 70.dp, height = 100.dp)
-                        .border(0.5.dp, Color.White.copy(alpha = 0.28f), MaterialTheme.shapes.large),
+                        .size(width = 140.dp, height = 198.dp)
+                        .shadow(18.dp, MaterialTheme.shapes.small, clip = false),
                 )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(bottom = 1.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    detail.titleEnglish
-                        ?.takeIf { it != detail.titleRomaji && it.isNotBlank() }
-                        ?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.80f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    if (metadata.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                detail.titleEnglish
+                    ?.takeIf { it != detail.titleRomaji && it.isNotBlank() }
+                    ?.let {
                         Text(
-                            text = metadata.joinToString(" · "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.92f),
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                if (facts.isNotEmpty()) Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    facts.forEachIndexed { index, (icon, value) ->
+                        if (index > 0) Box(Modifier.width(0.5.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Icon(icon, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -593,14 +619,12 @@ private fun MetadataPill(text: String) {
         shape = PillShape,
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 0.dp,
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -621,11 +645,9 @@ private fun WatchSourcesSection(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SectionTitle(stringResource(R.string.detail_watch_on))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            sources.forEach { source ->
+        Column(Modifier.fillMaxWidth()) {
+            sources.forEachIndexed { index, source ->
+                GroupedRow(index, sources.size, separatorInset = 54.dp) {
                 WatchSourceChip(source) {
                     val url = source.buildUrl(animeTitle)
                     when {
@@ -644,13 +666,14 @@ private fun WatchSourcesSection(
                         else -> onWatchSourceClick(url)
                     }
                 }
+                }
             }
         }
         Text(
             text = stringResource(R.string.detail_watch_on_disclaimer),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 2.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
 }
@@ -665,7 +688,7 @@ private fun SynopsisSection(text: String) {
         AppMaterialSurface(
             modifier = Modifier.fillMaxWidth(),
             material = AppMaterial.Grouped,
-            shape = MaterialTheme.shapes.large,
+            shape = MaterialTheme.shapes.extraLarge,
         ) {
             ExpandableSynopsis(text)
         }
@@ -677,8 +700,7 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier.padding(horizontal = 2.dp),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.headlineSmall,
         color = MaterialTheme.colorScheme.onSurface,
     )
 }
@@ -882,12 +904,11 @@ private fun ExpandableSynopsis(text: String) {
     Column(
         modifier = Modifier
             .animateContentSize(animationSpec = motion.iosTween(IosMotion.Standard))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
             maxLines = if (expanded) Int.MAX_VALUE else SYNOPSIS_COLLAPSED_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { result -> if (!expanded) isOverflowing = result.hasVisualOverflow },
@@ -898,7 +919,7 @@ private fun ExpandableSynopsis(text: String) {
                 onClick = { expanded = !expanded },
                 modifier = Modifier.padding(top = 4.dp),
                 variant = AppButtonVariant.Plain,
-                icon = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                icon = null,
             )
         }
     }
@@ -906,46 +927,40 @@ private fun ExpandableSynopsis(text: String) {
 
 @Composable
 private fun WatchSourceChip(source: WatchSource, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.heightIn(min = 48.dp).clip(PillShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        shape = PillShape,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-        tonalElevation = 0.dp,
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            if (source.faviconUrl != null) {
-                FaviconImage(
-                    faviconUrl = source.faviconUrl,
-                    siteUrl = source.urlTemplate,
-                    modifier = Modifier.size(18.dp).clip(CircleShape),
-                )
-            } else {
-                Icon(Icons.Default.PlayCircle, null, Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                text = source.name,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (source.faviconUrl != null) {
+            FaviconImage(
+                faviconUrl = source.faviconUrl,
+                siteUrl = source.urlTemplate,
+                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)),
             )
+        } else {
+            Icon(Icons.Default.PlayCircle, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Text(
+            text = source.name,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
 
 @Composable
 private fun CharacterCard(character: Character, onClick: () -> Unit) {
     Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(92.dp)
+            .width(88.dp)
             .clickable(onClick = onClick)
             .semantics {
                 role = Role.Button
@@ -955,13 +970,13 @@ private fun CharacterCard(character: Character, onClick: () -> Unit) {
         MediaThumbnail.Small(
             url = character.imageUrl,
             contentDescription = null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f),
+            modifier = Modifier.size(88.dp).clip(CircleShape),
         )
         Spacer(Modifier.height(6.dp))
         Text(
             text = character.name,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -988,25 +1003,6 @@ private fun RelatedAnimeCard(related: RelatedAnime, onClick: () -> Unit) {
                 contentDescription = related.title
             },
     ) {
-        relationTypeLabel(related.relationType)?.let { label ->
-            Surface(
-                shape = PillShape,
-                color = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-                tonalElevation = 0.dp,
-            ) {
-                Text(
-                    text = label,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-        }
         MediaThumbnail.Small(
             url = related.coverImageUrl,
             contentDescription = null,
@@ -1016,9 +1012,17 @@ private fun RelatedAnimeCard(related: RelatedAnime, onClick: () -> Unit) {
         Text(
             text = related.title,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        relationTypeLabel(related.relationType)?.let { label ->
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

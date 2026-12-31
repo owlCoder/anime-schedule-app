@@ -11,11 +11,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.ui.Alignment
@@ -31,9 +26,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import com.owlcoder.animeschedule.R
-import com.owlcoder.animeschedule.ui.theme.GlassTokens
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -55,32 +48,26 @@ fun AppSearchField(
     focusRequester: FocusRequester? = null,
     onFocusChanged: (Boolean) -> Unit = {},
 ) {
-    val shape = ContinuousRoundedShape(GlassTokens.controlRadius)
+    val shape = com.owlcoder.animeschedule.ui.theme.PillShape
     val clearDescription = stringResource(R.string.search_clear_query)
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    var focused by remember { mutableStateOf(false) }
     val motion = LocalMotionPolicy.current
-    val outline by animateColorAsState(
-        if (focused && enabled) MaterialTheme.colorScheme.primary.copy(alpha = .65f)
-        else MaterialTheme.colorScheme.outlineVariant,
-        motion.iosTween(IosMotion.Quick), label = "search-focus-outline")
     Box(modifier.fillMaxWidth()) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .heightIn(min = 48.dp)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-                .onFocusChanged { focused = it.isFocused; onFocusChanged(it.isFocused) }
-                .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-                .border(0.5.dp, outline, shape)
+                .onFocusChanged { onFocusChanged(it.isFocused) }
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
                 .semantics { contentDescription = placeholder }
-                .padding(start = 11.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                .padding(start = 14.dp, end = 2.dp),
             enabled = enabled,
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(imeAction = if (onSearch != null) ImeAction.Search else ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(
@@ -102,7 +89,7 @@ fun AppSearchField(
                                 modifier = Modifier.clearAndSetSemantics {},
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

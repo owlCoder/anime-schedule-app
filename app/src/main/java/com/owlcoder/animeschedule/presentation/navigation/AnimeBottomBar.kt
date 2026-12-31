@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +39,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavController
 import com.owlcoder.animeschedule.R
 import com.owlcoder.animeschedule.presentation.components.AppNotificationBadge
-import com.owlcoder.animeschedule.presentation.components.ContinuousRoundedShape
 import com.owlcoder.animeschedule.presentation.components.IosMotion
 import com.owlcoder.animeschedule.presentation.components.LocalMotionPolicy
 import dev.chrisbanes.haze.HazeState
@@ -97,9 +95,9 @@ private val items = listOf(
     BottomNavItem(Screen.Settings, R.string.nav_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
-private val DockShape = ContinuousRoundedShape(30.dp)
-private val ActiveItemShape = ContinuousRoundedShape(27.dp)
-private val DockHeight = 60.dp
+private val DockShape = androidx.compose.foundation.shape.CircleShape
+private val ActiveItemShape = androidx.compose.foundation.shape.CircleShape
+private val DockHeight = 64.dp
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -165,11 +163,7 @@ fun AnimeBottomBar(
                         .width(itemWidth * 0.92f)
                         .fillMaxHeight(),
                     shape = ActiveItemShape,
-                    color = if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.62f),
-                    border = BorderStroke(
-                        0.5.dp,
-                        if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.065f),
-                    ),
+                    color = if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.07f),
                     tonalElevation = 0.dp,
                     shadowElevation = 0.dp,
                 ) {}
@@ -308,7 +302,7 @@ private fun TabVisual(
                     imageVector = if (active) item.activeIcon else item.inactiveIcon,
                     contentDescription = null,
                     tint = color,
-                    modifier = Modifier.size(21.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

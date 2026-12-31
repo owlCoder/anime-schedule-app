@@ -1,6 +1,6 @@
 package com.owlcoder.animeschedule.presentation.screens.settings
 
-import androidx.compose.foundation.BorderStroke
+import com.owlcoder.animeschedule.presentation.components.contrastBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -356,14 +356,7 @@ private fun AboutGlassTile(
         } else {
             Color.White.copy(alpha = 0.68f)
         },
-        border = BorderStroke(
-            width = 0.5.dp,
-            color = if (dark) {
-                Color.White.copy(alpha = 0.10f)
-            } else {
-                Color.White.copy(alpha = 0.86f)
-            },
-        ),
+        border = contrastBorder(),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {

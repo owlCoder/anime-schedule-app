@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -81,7 +82,6 @@ fun SeasonalOverlay(
             LazyColumn(
                 modifier = contentModifier.testTag("season-results-list"),
                 contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(key = "season-controls", contentType = "controls") {
                     SeasonalControls(uiState, viewModel, onAnimeClick)
@@ -89,19 +89,20 @@ fun SeasonalOverlay(
                 if (uiState.isLoading || uiState.errorRes != null || uiState.filteredItems.isEmpty()) {
                     item(key = "season-state") { SeasonalResultState(uiState, viewModel) }
                 } else {
-                    items(uiState.filteredItems, key = { it.anilistId }, contentType = { "anime" }) { item ->
-                        SearchResultCard(
-                            AnimeSearchResult(
-                                item.anilistId, item.malId, item.title, null, item.coverImageUrl,
-                                item.format, item.seasonYear?.toString(),
-                                (item.averageScore ?: item.meanScore)?.toDouble(), item.episodes,
-                                item.malId?.let(uiState.malEntriesById::get),
-                            ),
-                            { onAnimeClick(item.anilistId) }, null,
+                    itemsIndexed(uiState.filteredItems, key = { _, it -> it.anilistId }, contentType = { _, _ -> "anime" }) { index, item ->
+                        GroupedRow(index, uiState.filteredItems.size, separatorInset = 80.dp,
                             modifier = Modifier.animateItem(fadeInSpec = motion.iosTween(IosMotion.Quick),
-                                placementSpec = motion.iosDecelerate(IosMotion.Standard), fadeOutSpec = motion.iosAccelerate(IosMotion.PressIn)),
-                            showDivider = false,
-                        )
+                                placementSpec = motion.iosTween(IosMotion.Standard), fadeOutSpec = motion.iosTween(IosMotion.PressIn))) {
+                            SearchResultCard(
+                                AnimeSearchResult(
+                                    item.anilistId, item.malId, item.title, null, item.coverImageUrl,
+                                    item.format, item.seasonYear?.toString(),
+                                    (item.averageScore ?: item.meanScore)?.toDouble(), item.episodes,
+                                    item.malId?.let(uiState.malEntriesById::get),
+                                ),
+                                { onAnimeClick(item.anilistId) }, null, showDivider = false,
+                            )
+                        }
                     }
                 }
             }

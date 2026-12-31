@@ -50,7 +50,7 @@ internal fun ScheduleAgendaSheet(days: List<ScheduleDay>, selectedDate: LocalDat
                 Column(Modifier.heightIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LazyColumn(Modifier.weight(1f, fill = false).testTag("agenda-days"), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 4.dp)) {
                         item {
-                            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(stringResource(R.string.schedule_agenda_total, episodes.size, episodes.map { it.animeId }.distinct().size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("agenda-total"))
                                     busiest?.let { Text(stringResource(R.string.schedule_agenda_busiest, it.date.format(dateFormat), broadcastLabel(it.episodes.size)), style = MaterialTheme.typography.bodySmall) }

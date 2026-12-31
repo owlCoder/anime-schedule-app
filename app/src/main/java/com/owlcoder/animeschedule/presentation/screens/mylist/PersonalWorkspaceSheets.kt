@@ -2,7 +2,7 @@
 
 package com.owlcoder.animeschedule.presentation.screens.mylist
 
-import androidx.compose.foundation.BorderStroke
+import com.owlcoder.animeschedule.presentation.components.contrastBorder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -98,7 +98,7 @@ internal fun SavedViewsSheet(views: List<SavedListView>, onSave: (String) -> Uni
             }
             if (views.isEmpty()) item { EmptyState(Icons.Default.Bookmarks, stringResource(R.string.views_empty), modifier = Modifier.padding(vertical = 16.dp)) }
             items(views, key = { it.name }) { view ->
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = BorderStroke(.5.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = contrastBorder()) {
                     Column(Modifier.fillMaxWidth().padding(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AppButton(view.name, { onApply(view) }, Modifier.weight(1f).testTag("saved-view-${view.name}"), variant = AppButtonVariant.Plain, icon = Icons.Default.Bookmark)
@@ -157,7 +157,7 @@ internal fun WatchPlannerSheet(entries: List<MalListEntry>, tools: WatchTools, o
                 }
             }
             item {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(androidx.compose.ui.res.pluralStringResource(R.plurals.planner_episode_count, plan.sumOf { it.episodes }, plan.sumOf { it.episodes }, used), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.planner_unused, budget - used), style = MaterialTheme.typography.bodySmall)
@@ -259,7 +259,7 @@ internal fun ActivityCalendarSheet(tools: WatchTools, onDailyGoal: (Int) -> Unit
                                     Surface(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).selectable(active, role = Role.RadioButton) { selectedIso = date.toString() }.testTag("calendar-$date").semantics { contentDescription = description },
                                         shape = MaterialTheme.shapes.medium, color = if (active) MaterialTheme.colorScheme.primary else if (count > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                                         contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                        border = BorderStroke(.5.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                                        border = contrastBorder()) {
                                         Column(Modifier.heightIn(min = 56.dp).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                             Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                             Text(if (count > 0) "+$count" else "·", style = MaterialTheme.typography.labelSmall)
@@ -290,7 +290,7 @@ internal fun ActivityCalendarSheet(tools: WatchTools, onDailyGoal: (Int) -> Unit
 
 @Composable
 private fun CalendarMetric(label: String, value: String, modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

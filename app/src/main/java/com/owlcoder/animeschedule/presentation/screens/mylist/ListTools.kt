@@ -1,5 +1,11 @@
 package com.owlcoder.animeschedule.presentation.screens.mylist
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import com.owlcoder.animeschedule.presentation.components.contrastBorder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -95,62 +101,74 @@ internal fun ListToolsSheet(
     AppSheet(onDismissRequest = onDismiss, title = stringResource(R.string.list_tools)) {
         Column(Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ToolsSection(R.string.workspace_watch)
-            ToolsAction(Icons.Default.PlayArrow, R.string.continue_watching, R.string.continue_watching_hint, continueTitle != null, onContinue, continueTitle)
-            ToolsAction(Icons.Default.Timer, R.string.watch_planner, R.string.planner_menu_hint, canExport, onPlanner)
-            ToolsAction(Icons.Default.HourglassTop, R.string.backlog_dashboard, R.string.backlog_menu_hint, canExport, onBacklog)
-            ToolsAction(Icons.Default.CompareArrows, R.string.compare_anime, R.string.compare_menu_hint, canExport, onCompare)
-            ToolsAction(
-                Icons.Default.Shuffle,
-                R.string.list_pick,
-                R.string.list_pick_hint,
-                canPick,
-                onPick
-            )
+            ToolsGroup {
+                ToolsAction(Icons.Default.PlayArrow, R.string.continue_watching, R.string.continue_watching_hint, continueTitle != null, onContinue, continueTitle)
+                ToolsAction(Icons.Default.Timer, R.string.watch_planner, R.string.planner_menu_hint, canExport, onPlanner)
+                ToolsAction(Icons.Default.HourglassTop, R.string.backlog_dashboard, R.string.backlog_menu_hint, canExport, onBacklog)
+                ToolsAction(Icons.Default.CompareArrows, R.string.compare_anime, R.string.compare_menu_hint, canExport, onCompare)
+                ToolsAction(
+                    Icons.Default.Shuffle,
+                    R.string.list_pick,
+                    R.string.list_pick_hint,
+                    canPick,
+                    onPick, last = true)
+            }
             ToolsSection(R.string.workspace_organize)
-            ToolsAction(Icons.Default.StarHalf, R.string.rating_filter, R.string.rating_filter_menu_hint, canExport, onRating)
-            ToolsAction(Icons.Default.Checklist, R.string.bulk_tools, R.string.bulk_menu_hint, canShare, onBulk)
-            ToolsAction(Icons.Default.Label, R.string.manage_tags, R.string.manage_tags_menu_hint, true, onManageTags)
-            ToolsAction(Icons.Default.Bookmarks, R.string.saved_list_views, R.string.views_menu_hint, true, onViews)
+            ToolsGroup {
+                ToolsAction(Icons.Default.StarHalf, R.string.rating_filter, R.string.rating_filter_menu_hint, canExport, onRating)
+                ToolsAction(Icons.Default.Checklist, R.string.bulk_tools, R.string.bulk_menu_hint, canShare, onBulk)
+                ToolsAction(Icons.Default.Label, R.string.manage_tags, R.string.manage_tags_menu_hint, true, onManageTags)
+                ToolsAction(Icons.Default.Bookmarks, R.string.saved_list_views, R.string.views_menu_hint, true, onViews, last = true)
+            }
             ToolsSection(R.string.workspace_data)
-            ToolsAction(Icons.Default.CalendarMonth, R.string.activity_calendar, R.string.calendar_menu_hint, true, onCalendar)
-            ToolsAction(Icons.Default.Share, R.string.list_share, R.string.list_share_hint, canShare, onShare)
-            ToolsAction(
-                Icons.Default.History,
-                R.string.watch_history,
-                R.string.watch_history_hint,
-                true,
-                onHistory
-            )
-            ToolsAction(
-                Icons.Default.FileDownload,
-                R.string.list_export,
-                R.string.list_export_hint,
-                canExport,
-                onExport
-            )
+            ToolsGroup {
+                ToolsAction(Icons.Default.CalendarMonth, R.string.activity_calendar, R.string.calendar_menu_hint, true, onCalendar)
+                ToolsAction(Icons.Default.Share, R.string.list_share, R.string.list_share_hint, canShare, onShare)
+                ToolsAction(
+                    Icons.Default.History,
+                    R.string.watch_history,
+                    R.string.watch_history_hint,
+                    true,
+                    onHistory
+                )
+                ToolsAction(
+                    Icons.Default.FileDownload,
+                    R.string.list_export,
+                    R.string.list_export_hint,
+                    canExport,
+                    onExport, last = true)
+            }
         }
     }
 }
 
 @Composable
 private fun ToolsSection(title: Int) {
-    Text(stringResource(title), Modifier.padding(start = 8.dp, top = 8.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(title), Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun ToolsAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, subtitle: Int, enabled: Boolean, onClick: () -> Unit, subtitleText: String? = null) {
-    Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(enabled = enabled, role = Role.Button, onClick = onClick), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(.5.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) .12f else .05f)) {
-                Icon(icon, null, Modifier.padding(10.dp).size(22.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else .4f))
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else .4f))
-                Text(subtitleText ?: stringResource(subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else .4f))
-            }
-            Icon(Icons.Default.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else .4f))
-        }
+private fun ToolsGroup(content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, border = contrastBorder()) {
+        Column(content = content)
     }
+}
+
+@Composable
+private fun ToolsAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, subtitle: Int, enabled: Boolean, onClick: () -> Unit, subtitleText: String? = null, last: Boolean = false) {
+    val faded = if (enabled) 1f else .4f
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(30.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = faded), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onPrimary)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = faded))
+            Text(subtitleText ?: stringResource(subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = faded))
+        }
+        Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = faded * .7f))
+    }
+    if (!last) HorizontalDivider(Modifier.padding(start = 58.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -264,7 +282,7 @@ internal fun WatchHistorySheet(
                 )
             }
             items(activities) { activity ->
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(.5.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = contrastBorder()) {
                     Row(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically

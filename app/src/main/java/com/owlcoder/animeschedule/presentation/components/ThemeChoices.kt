@@ -1,5 +1,6 @@
 package com.owlcoder.animeschedule.presentation.components
 
+import com.owlcoder.animeschedule.ui.theme.LocalHighContrast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -50,7 +51,7 @@ fun ThemePaletteGrid(selected: ThemePalette, onSelect: (ThemePalette) -> Unit, m
                         val interaction = remember { MutableInteractionSource() }
                         val active = selected == palette
                         val outline by animateColorAsState(
-                            if (active) scheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            if (active) scheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (LocalHighContrast.current) 1f else 0f),
                             motion.iosTween(IosMotion.Quick), label = "palette-outline")
                         Surface(
                             Modifier.weight(1f).fillMaxHeight().iosPressScale(interaction, pressedScale = .98f).clip(MaterialTheme.shapes.medium)

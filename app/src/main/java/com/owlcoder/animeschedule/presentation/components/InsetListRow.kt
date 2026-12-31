@@ -38,9 +38,8 @@ fun InsetGroup(
         if (!title.isNullOrBlank()) {
             Text(
                 text = title,
-                modifier = Modifier.padding(horizontal = 11.dp),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -56,7 +55,7 @@ fun InsetGroup(
         if (!footer.isNullOrBlank()) {
             Text(
                 text = footer,
-                modifier = Modifier.padding(horizontal = 11.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -78,7 +77,7 @@ fun InsetListRow(
     val source = remember { MutableInteractionSource() }
     val rowModifier = modifier
         .fillMaxWidth()
-        .heightIn(min = if (supportingText.isNullOrBlank()) 48.dp else 50.dp)
+        .heightIn(min = if (supportingText.isNullOrBlank()) 52.dp else 60.dp)
         .then(
             if (onClick != null) {
                 Modifier.iosPressScale(source, pressedScale = .99f).clickable(
@@ -93,7 +92,7 @@ fun InsetListRow(
             },
         )
         .semantics { this.selected = selected }
-        .padding(horizontal = 13.dp, vertical = 4.dp)
+        .padding(horizontal = 16.dp, vertical = 8.dp)
 
     val primaryColor = if (enabled) {
         MaterialTheme.colorScheme.onSurface
@@ -110,7 +109,7 @@ fun InsetListRow(
         Row(
             modifier = rowModifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             leadingContent?.invoke()
             Column(
@@ -119,7 +118,7 @@ fun InsetListRow(
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     color = LocalContentColor.current,
                     maxLines = 2,

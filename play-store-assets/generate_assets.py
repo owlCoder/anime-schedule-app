@@ -1,76 +1,200 @@
-"""Draws the Anime Schedule mark: Android vector drawables and Play Store graphics.
+"""Draws the Anime Schedule mascot: Android vector drawables and Play Store graphics.
 
-The mark is a countdown ring around a play triangle; the dot in the open quarter is the next episode.
-Both outputs come from the same geometry (a 108 x 108 adaptive-icon viewport). Run from anywhere:
+The mascot is a calendar page with cat ears and anime eyes. Every output comes from the same paths
+(a 108 x 108 adaptive-icon viewport). Run from anywhere:
 
     python3 play-store-assets/generate_assets.py
 """
 
-import math
+import re
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 
 OUT = Path(__file__).parent
 RES = OUT.parent / "app/src/main/res/drawable"
+K = 0.5522847498
 
-BG_START, BG_END = "#2E2268", "#110D26"
-RING_START, RING_END = "#FF6F61", "#FFC857"
+BG = ("#7C86FF", "#3D2BB8", (20, 0), (88, 108))
+CORAL = ("#FF8A5C", "#FF5F7E", (28, 24), (80, 52))
+INK = "#2A1F66"
 WHITE = "#FFFFFF"
 
-RADIUS = 26  # ring centre line
-STROKE = 7
-DOT_RADIUS = 4.6
-DOT = (54 - RADIUS * math.cos(math.pi / 4), 54 - RADIUS * math.sin(math.pi / 4))
-PLAY = [(47, 42), (47, 66), (67, 54)]
-PLAY_STROKE = 5  # round join gives the triangle its soft corners
+def ellipse(cx, cy, rx, ry=None):
+    ry = rx if ry is None else ry
+    ox, oy = rx*K, ry*K
+    f = lambda *v: ",".join(f"{n:.2f}" for n in v)
+    return (f"M{f(cx-rx,cy)}C{f(cx-rx,cy-oy,cx-ox,cy-ry,cx,cy-ry)}C{f(cx+ox,cy-ry,cx+rx,cy-oy,cx+rx,cy)}"
+            f"C{f(cx+rx,cy+oy,cx+ox,cy+ry,cx,cy+ry)}C{f(cx-ox,cy+ry,cx-rx,cy+oy,cx-rx,cy)}Z")
+
+def rrect(x0, y0, x1, y1, r):
+    o = r*(1-K)
+    f = lambda *v: ",".join(f"{n:.2f}" for n in v)
+    return (f"M{f(x0+r,y0)}L{f(x1-r,y0)}C{f(x1-o,y0,x1,y0+o,x1,y0+r)}L{f(x1,y1-r)}C{f(x1,y1-o,x1-o,y1,x1-r,y1)}"
+            f"L{f(x0+r,y1)}C{f(x0+o,y1,x0,y1-o,x0,y1-r)}L{f(x0,y0+r)}C{f(x0,y0+o,x0+o,y0,x0+r,y0)}Z")
+
+def subpaths(d, steps=40):
+    tokens = re.findall(r"[MLCQZ]|-?\d*\.?\d+", d)
+    out, cur, i, cmd = [], [], 0, None
+    def pt():
+        nonlocal i
+        p = (float(tokens[i]), float(tokens[i+1])); i += 2; return p
+    while i < len(tokens):
+        if tokens[i] in "MLCQZ": cmd = tokens[i]; i += 1
+        if cmd == "M":
+            if cur: out.append(cur)
+            cur = [pt()]; cmd = "L"
+        elif cmd == "L": cur.append(pt())
+        elif cmd in "CQ":
+            p0 = cur[-1]; ctrl = [pt() for _ in range(3 if cmd == "C" else 2)]
+            for s in range(1, steps+1):
+                t = s/steps; pts = [p0, *ctrl]
+                while len(pts) > 1:
+                    pts = [(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t) for a, b in zip(pts, pts[1:])]
+                cur.append(pts[0])
+        elif cmd == "Z":
+            if cur: cur.append(cur[0]); out.append(cur); cur = []
+            cmd = None
+    if cur: out.append(cur)
+    return out
+
+def rgb(h): return tuple(int(h[i:i+2], 16) for i in (1, 3, 5))
+
+class Canvas:
+    def __init__(self, px, view=(0, 0, 108, 108)):
+        self.x, self.y, w, _ = view
+        self.s = px / w
+        self.img = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+    def _p(self, p): return ((p[0]-self.x)*self.s, (p[1]-self.y)*self.s)
+    def paint(self, mask, fill, alpha=1.0):
+        size = self.img.size
+        if isinstance(fill, str):
+            layer = Image.new("RGBA", size, rgb(fill)+(255,))
+        else:  # (start, end, (x0,y0), (x1,y1))
+            c0, c1, a, b = fill
+            n = 256
+            (ax, ay), (bx, by) = self._p(a), self._p(b)
+            dx, dy = bx-ax, by-ay; L = dx*dx+dy*dy
+            small = Image.new("L", (n, n))
+            k = size[0]/n
+            small.putdata([max(0, min(255, round(255*(((x*k-ax)*dx+(y*k-ay)*dy)/L)))) for y in range(n) for x in range(n)])
+            t = small.resize(size, Image.BILINEAR)
+            layer = Image.composite(Image.new("RGBA", size, rgb(c1)+(255,)), Image.new("RGBA", size, rgb(c0)+(255,)), t)
+        if alpha < 1: mask = mask.point(lambda v: round(v*alpha))
+        self.img.paste(layer, (0, 0), mask) if self.img.getextrema()[3] == (0, 0) and alpha == 1 else \
+            self.img.alpha_composite(Image.merge("RGBA", (*layer.split()[:3], mask)))
+    def fill(self, d, fill, alpha=1.0):
+        mask = Image.new("L", self.img.size, 0)
+        for sp in subpaths(d):
+            one = Image.new("L", self.img.size, 0)
+            ImageDraw.Draw(one).polygon([self._p(p) for p in sp], fill=255)
+            mask = ImageChops.difference(mask, one)  # even-odd
+        self.paint(mask, fill, alpha)
+    def stroke(self, d, color, width, alpha=1.0):
+        mask = Image.new("L", self.img.size, 0); draw = ImageDraw.Draw(mask)
+        r = width*self.s/2
+        for sp in subpaths(d, 80):
+            pts = [self._p(p) for p in sp]
+            for a, b in zip(pts, pts[1:]):
+                draw.line((a, b), fill=255, width=max(1, round(2*r)))
+            for x, y in pts:
+                draw.ellipse((x-r, y-r, x+r, y+r), fill=255)
+        self.paint(mask, color, alpha)
 
 
-def rgb(value: str) -> tuple[int, int, int]:
-    return tuple(int(value[i : i + 2], 16) for i in (1, 3, 5))
+# --- The mascot ------------------------------------------------------------
+# Layers are (path, paint, alpha) for fills and (path, color, width) for strokes.
+
+
+def fill(path, paint, alpha=1.0):
+    return ("fill", path, paint, alpha)
+
+
+def stroke(path, color, width):
+    return ("stroke", path, color, width)
+
+
+def mascot() -> list:
+    layers = []
+    for d in ("M28,52L29.5,28Q30.3,22.5 34.8,25.8L52,40Z", "M80,52L78.5,28Q77.7,22.5 73.2,25.8L56,40Z"):
+        layers.append(fill(d, CORAL))
+    for d in ("M33,40L33.6,31.5Q34,29.6 35.6,30.8L43,37.5Z", "M75,40L74.4,31.5Q74,29.6 72.4,30.8L65,37.5Z"):
+        layers.append(fill(d, "#FFD2C4"))
+    layers.append(fill(rrect(27.5, 39.5, 81.5, 85, 15), "#000000", 0.18))
+    layers.append(fill(rrect(27, 37, 81, 82, 15), WHITE))
+    layers.append(fill("M27,53L27,52C27,43.7 33.7,37 42,37L66,37C74.3,37 81,43.7 81,52L81,53Z", CORAL))
+    for x in (47, 61):  # binder rings
+        layers.append(fill(rrect(x - 2.6, 31.5, x + 2.6, 45.5, 2.6), INK, 0.16))
+        layers.append(fill(rrect(x - 2.4, 30, x + 2.4, 43.5, 2.4), WHITE))
+    for x in (43, 65):
+        layers.append(fill(ellipse(x, 64.5, 6, 7.8), (INK, "#6D4DF2", (x, 57), (x, 72))))
+        layers.append(fill(ellipse(x + 2.1, 61.4, 2.5), WHITE))
+        layers.append(fill(ellipse(x - 2.3, 68, 1.2), WHITE))
+    for x in (33.8, 74.2):
+        layers.append(fill(ellipse(x, 72.5, 3.4, 2.1), "#FF8FA8", 0.75))
+    layers.append(stroke("M50,73Q52,76 54,73.4Q56,76 58,73", INK, 1.7))
+    return layers
+
+
+def silhouette() -> list:
+    """One-colour version for themed icons and the status bar; eyes and rings are cut out."""
+    header = "M27,51L29.5,28Q30.3,22.5 34.8,25.8L49,37L59,37L73.2,25.8Q77.7,22.5 78.5,28L81,51Z"
+    header += rrect(44.6, 39, 49.4, 46.5, 2.4) + rrect(58.6, 39, 63.4, 46.5, 2.4)
+    face = "M27,55L81,55L81,67C81,75.3 74.3,82 66,82L42,82C33.7,82 27,75.3 27,67Z"
+    face += ellipse(43, 66, 5.4, 6.8) + ellipse(65, 66, 5.4, 6.8)
+    return [fill(header, WHITE), fill(face, WHITE)]
+
+
+# Adaptive icons are masked down to a 66-unit safe circle, so the mascot is drawn a little smaller.
+SAFE = (0.86, 1.5)  # scale around (54, 52.5), then move down
 
 
 # --- Android vectors -------------------------------------------------------
-
-RING_PATH = f"M54,{54 - RADIUS}A{RADIUS},{RADIUS} 0,1 1,{54 - RADIUS},54"
-DOT_PATH = (
-    f"M{DOT[0] - DOT_RADIUS:.2f},{DOT[1]:.2f}"
-    f"a{DOT_RADIUS},{DOT_RADIUS} 0,1 0,{2 * DOT_RADIUS} 0"
-    f"a{DOT_RADIUS},{DOT_RADIUS} 0,1 0,-{2 * DOT_RADIUS} 0Z"
-)
-PLAY_PATH = "M" + "L".join(f"{x},{y}" for x, y in PLAY) + "Z"
 
 HEADER = '<?xml version="1.0" encoding="utf-8"?>\n'
 NAMESPACES = 'xmlns:aapt="http://schemas.android.com/aapt" xmlns:android="http://schemas.android.com/apk/res/android"'
 
 
-def gradient_attr(name: str, start: str, end: str, lo: int, hi: int) -> str:
+def argb(color: str, alpha: float = 1.0) -> str:
+    return f"#{round(alpha * 255):02X}{color[1:]}"
+
+
+def gradient_attr(name: str, paint: tuple) -> str:
+    start, end, (x0, y0), (x1, y1) = paint
     return (
         f'        <aapt:attr name="android:{name}">\n'
-        f'            <gradient android:type="linear" android:startX="{lo}" android:startY="{lo}" '
-        f'android:endX="{hi}" android:endY="{hi}">\n'
-        f'                <item android:offset="0" android:color="#FF{start[1:]}" />\n'
-        f'                <item android:offset="1" android:color="#FF{end[1:]}" />\n'
+        f'            <gradient android:type="linear" android:startX="{x0}" android:startY="{y0}" '
+        f'android:endX="{x1}" android:endY="{y1}">\n'
+        f'                <item android:offset="0" android:color="{argb(start)}" />\n'
+        f'                <item android:offset="1" android:color="{argb(end)}" />\n'
         "            </gradient>\n"
         "        </aapt:attr>\n"
     )
 
 
-def mark(colored: bool) -> str:
-    ring = (
-        f'    <path android:pathData="{RING_PATH}" android:strokeWidth="{STROKE}" android:strokeLineCap="round"'
-    )
-    if colored:
-        ring += ">\n" + gradient_attr("strokeColor", RING_START, RING_END, 28, 80) + "    </path>\n"
-    else:
-        ring += f' android:strokeColor="{WHITE}" />\n'
-    dot_color = RING_START if colored else WHITE
+def path_xml(layer: tuple) -> str:
+    if layer[0] == "stroke":
+        _, d, color, width = layer
+        return (
+            f'    <path android:pathData="{d}" android:strokeColor="{argb(color)}" android:strokeWidth="{width}" '
+            'android:strokeLineCap="round" android:strokeLineJoin="round" />\n'
+        )
+    _, d, paint, alpha = layer
+    start = f'    <path android:pathData="{d}" android:fillType="evenOdd"'
+    if isinstance(paint, str):
+        return f'{start} android:fillColor="{argb(paint, alpha)}" />\n'
+    return f"{start}>\n" + gradient_attr("fillColor", paint) + "    </path>\n"
+
+
+def paths(layers: list, safe: bool = False) -> str:
+    body = "".join(path_xml(layer) for layer in layers)
+    if not safe:
+        return body
+    scale, down = SAFE
     return (
-        ring
-        + f'    <path android:pathData="{DOT_PATH}" android:fillColor="{dot_color}" />\n'
-        + f'    <path android:pathData="{PLAY_PATH}" android:fillColor="{WHITE}" android:strokeColor="{WHITE}" '
-        + f'android:strokeWidth="{PLAY_STROKE}" android:strokeLineJoin="round" />\n'
+        f'    <group android:pivotX="54" android:pivotY="52.5" android:scaleX="{scale}" '
+        f'android:scaleY="{scale}" android:translateY="{down}">\n' + body + "    </group>\n"
     )
 
 
@@ -83,26 +207,19 @@ def vector(body: str, size: int = 108, viewport: int = 108) -> str:
     )
 
 
-def background(path: str, lo: int, hi: int) -> str:
-    return (
-        f'    <path android:pathData="{path}">\n'
-        + gradient_attr("fillColor", BG_START, BG_END, lo, hi)
-        + "    </path>\n"
-    )
-
-
 def write_vectors() -> None:
-    rounded = "M30,8H78C90.2,8 100,17.8 100,30V78C100,90.2 90.2,100 78,100H30C17.8,100 8,90.2 8,78V30C8,17.8 17.8,8 30,8Z"
+    square = "M0,0H108V108H0Z".replace("H108", "L108,0").replace("V108", "L108,108").replace("H0", "L0,108")
+    rounded = rrect(8, 8, 100, 100, 22)
     drawables = {
-        "ic_launcher_background": vector(background("M0,0H108V108H0Z", 0, 108)),
-        "ic_launcher_foreground": vector(mark(colored=True)),
-        "ic_launcher_monochrome": vector(mark(colored=False)),
-        "ic_app_icon": vector(background(rounded, 8, 100) + mark(colored=True)),
-        # Status bar icons are 24 dp: crop the viewport to the mark itself.
+        "ic_launcher_background": vector(paths([fill(square, BG)])),
+        "ic_launcher_foreground": vector(paths(mascot(), safe=True)),
+        "ic_launcher_monochrome": vector(paths(silhouette(), safe=True)),
+        "ic_app_icon": vector(paths([fill(rounded, BG)]) + paths(mascot(), safe=True)),
+        # Status bar icons are 24 dp: crop the viewport to the silhouette itself.
         "ic_notification": vector(
-            '    <group android:translateX="-22" android:translateY="-22">\n' + mark(colored=False) + "    </group>\n",
+            '    <group android:translateX="-23" android:translateY="-22">\n' + paths(silhouette()) + "    </group>\n",
             size=24,
-            viewport=64,
+            viewport=62,
         ),
     }
     for name, content in drawables.items():
@@ -111,73 +228,39 @@ def write_vectors() -> None:
 
 # --- Play Store graphics ---------------------------------------------------
 
-SUPERSAMPLE = 4
 
-
-def gradient(size: tuple[int, int], start: str, end: str) -> Image.Image:
-    width, height = size
-    ramp = Image.new("L", (width, height))
-    ramp.putdata([round(255 * (x + y) / (width + height - 2)) for y in range(height) for x in range(width)])
-    return Image.composite(Image.new("RGB", size, rgb(end)), Image.new("RGB", size, rgb(start)), ramp)
-
-
-def draw_mark(image: Image.Image, center: tuple[float, float], scale: float) -> None:
-    """Paints the mark onto `image`; `scale` is pixels per viewport unit."""
-
-    def pt(x: float, y: float) -> tuple[float, float]:
-        return center[0] + (x - 54) * scale, center[1] + (y - 54) * scale
-
-    def disc(draw: ImageDraw.ImageDraw, point: tuple[float, float], radius: float, fill) -> None:
-        x, y = pt(*point)
-        r = radius * scale
-        draw.ellipse((x - r, y - r, x + r, y + r), fill=fill)
-
-    ring = Image.new("L", image.size, 0)
-    ring_draw = ImageDraw.Draw(ring)
-    outer = RADIUS + STROKE / 2
-    ring_draw.arc((*pt(54 - outer, 54 - outer), *pt(54 + outer, 54 + outer)), -90, 180, 255, round(STROKE * scale))
-    disc(ring_draw, (54, 54 - RADIUS), STROKE / 2, 255)
-    disc(ring_draw, (54 - RADIUS, 54), STROKE / 2, 255)
-
-    edge = outer + 1
-    box = tuple(round(v) for v in (*pt(54 - edge, 54 - edge), *pt(54 + edge, 54 + edge)))
-    colors = Image.new("RGB", image.size)
-    colors.paste(gradient((box[2] - box[0], box[3] - box[1]), RING_START, RING_END), box[:2])
-    image.paste(colors, (0, 0), ring)
-
-    draw = ImageDraw.Draw(image)
-    disc(draw, DOT, DOT_RADIUS, rgb(RING_START))
-    points = [pt(*p) for p in PLAY]
-    width = 2 * round(PLAY_STROKE * scale / 2)
-    draw.polygon(points, fill=WHITE)
-    for start, end in zip(points, points[1:] + points[:1]):
-        draw.line((start, end), fill=WHITE, width=width)
-    for point in PLAY:
-        disc(draw, point, width / 2 / scale - 0.1, WHITE)
+def render(canvas: "Canvas", layers: list) -> None:
+    for layer in layers:
+        if layer[0] == "stroke":
+            canvas.stroke(*layer[1:])
+        else:
+            canvas.fill(*layer[1:])
 
 
 def create_icon() -> None:
-    size = 512 * SUPERSAMPLE
-    icon = gradient((size, size), BG_START, BG_END)
-    draw_mark(icon, (size / 2, size / 2), size / 82)
-    icon.resize((512, 512), Image.LANCZOS).save(OUT / "animeschedule-icon-512.png", optimize=True)
+    canvas = Canvas(1440, (18, 18, 72, 72))
+    canvas.fill(rrect(0, 0, 108, 108, 0.01), BG)
+    render(canvas, mascot())
+    canvas.img.resize((512, 512), Image.LANCZOS).convert("RGB").save(OUT / "animeschedule-icon-512.png", optimize=True)
 
 
 def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    name = "NotoSans-Bold.ttf" if bold else "NotoSans-Regular.ttf"
-    return ImageFont.truetype(name, size=size)
+    return ImageFont.truetype("NotoSans-Bold.ttf" if bold else "NotoSans-Regular.ttf", size=size)
 
 
 def create_feature_graphic() -> None:
-    size = (1024 * SUPERSAMPLE, 500 * SUPERSAMPLE)
-    image = gradient(size, BG_START, BG_END)
-    draw_mark(image, (210 * SUPERSAMPLE, 250 * SUPERSAMPLE), 4.2 * SUPERSAMPLE)
-    image = image.resize((1024, 500), Image.LANCZOS)
+    size = 2048
+    canvas = Canvas(size, (0, 0, 108, 108))
+    canvas.fill(rrect(0, 0, 108, 108, 0.01), (BG[0], BG[1], (0, 20), (108, 60)))
+    image = canvas.img.resize((1024, 1024), Image.LANCZOS).crop((0, 262, 1024, 762))
+    mark = Canvas(1440, (18, 18, 72, 72))
+    render(mark, mascot())
+    image.alpha_composite(mark.img.resize((400, 400), Image.LANCZOS), (20, 48))
 
     draw = ImageDraw.Draw(image)
-    draw.text((390, 172), "Anime Schedule", font=font(68, bold=True), fill=WHITE)
-    draw.text((394, 274), "Airing times, countdowns and your list.", font=font(29), fill="#C9C2EC")
-    image.save(OUT / "animeschedule-feature-1024x500.png", optimize=True)
+    draw.text((430, 168), "Anime Schedule", font=font(64, bold=True), fill=WHITE)
+    draw.text((434, 266), "Airing times, countdowns and your list.", font=font(27), fill="#E3E1FF")
+    image.convert("RGB").save(OUT / "animeschedule-feature-1024x500.png", optimize=True)
 
 
 if __name__ == "__main__":

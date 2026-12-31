@@ -322,9 +322,9 @@ private fun LanguageChoiceCard(
         border = androidx.compose.foundation.BorderStroke(
             width = if (selected) 1.dp else 0.7.dp,
             color = if (selected) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.48f)
+                MaterialTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.outlineVariant
+                Color.Transparent
             },
         ),
         tonalElevation = 0.dp,
@@ -1005,9 +1005,9 @@ private fun SelectionChip(
         border = androidx.compose.foundation.BorderStroke(
             width = 0.7.dp,
             color = if (selected) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.48f)
+                MaterialTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.outlineVariant
+                Color.Transparent
             },
         ),
     ) {

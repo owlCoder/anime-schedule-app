@@ -1,5 +1,16 @@
 package com.owlcoder.animeschedule.presentation.screens.schedule
 
+import com.owlcoder.animeschedule.presentation.components.fadeTopEdge
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import com.owlcoder.animeschedule.presentation.components.GroupedRow
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -443,7 +454,8 @@ private fun TodayHomeContent(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding(),
+            .statusBarsPadding()
+            .fadeTopEdge(),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -453,11 +465,18 @@ private fun TodayHomeContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "today-header") {
-            Column(Modifier.fillMaxWidth().testTag("dashboard-header"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().testTag("dashboard-header")) {
+                Text(
+                    selectedDate.fullDateLabel(appLocale).uppercase(appLocale),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(selectedDate.scheduleHeaderTitle(today, appLocale), Modifier.weight(1f),
-                        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        style = MaterialTheme.typography.displayLarge,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                     GlassToolbarGroup {
                         GlassToolbarButton(
                             icon = Icons.Outlined.LiveTv,
@@ -478,7 +497,6 @@ private fun TodayHomeContent(
                         )
                     }
                 }
-                Text(selectedDate.fullDateLabel(appLocale), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -754,43 +772,53 @@ private fun RecentlyChangedSection(
     onAnimeClick: (Int) -> Unit,
 ) {
     var showAll by rememberSaveable { mutableStateOf(false) }
-    val previewEntries = entries.take(4)
+    val previewEntries = entries.take(10)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 38.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = stringResource(R.string.schedule_section_recently_changed),
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.headlineMedium,
             )
             if (entries.size > previewEntries.size) {
-                AppButton(stringResource(R.string.schedule_see_all), { showAll = true }, variant = AppButtonVariant.Plain, icon = Icons.AutoMirrored.Filled.ArrowForward)
+                AppButton(stringResource(R.string.schedule_see_all), { showAll = true }, variant = AppButtonVariant.Plain, icon = null)
             }
         }
 
-        AppMaterialSurface(
-            modifier = Modifier.fillMaxWidth(),
-            material = AppMaterial.Grouped,
-            shape = MaterialTheme.shapes.extraLarge,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                previewEntries.forEachIndexed { index, entry ->
-                    RecentlyChangedEntryRow(
-                        entry = entry,
-                        onClick = { onAnimeClick(entry.animeId) },
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(entries.take(10), key = { it.animeId }) { entry ->
+                Column(
+                    modifier = Modifier.width(112.dp).clickable { onAnimeClick(entry.animeId) },
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    MediaThumbnail.Small(
+                        url = entry.coverImageUrl,
+                        contentDescription = entry.title,
+                        modifier = Modifier.size(width = 112.dp, height = 158.dp),
                     )
-                    if (index < previewEntries.lastIndex) {
-                        RecentlyChangedDivider()
-                    }
+                    Text(
+                        text = entry.title.ifBlank { entry.animeId.toString() },
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.schedule_watched_progress,
+                            entry.episodesWatched,
+                            entry.totalEpisodes?.let { "/$it" } ?: "",
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -875,15 +903,6 @@ private fun RecentlyChangedEntryRow(
     }
 }
 
-@Composable
-private fun RecentlyChangedDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = 60.dp),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outlineVariant,
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RecentlyChangedSheet(
@@ -901,17 +920,16 @@ private fun RecentlyChangedSheet(
                 .heightIn(max = 570.dp),
             contentPadding = PaddingValues(bottom = 12.dp),
         ) {
-            items(
+            itemsIndexed(
                 items = entries,
-                key = { entry -> entry.animeId },
-                contentType = { "recently-changed-entry" },
-            ) { entry ->
-                RecentlyChangedEntryRow(
-                    entry = entry,
-                    onClick = { onAnimeClick(entry.animeId) },
-                )
-                if (entry != entries.last()) {
-                    RecentlyChangedDivider()
+                key = { _, entry -> entry.animeId },
+                contentType = { _, _ -> "recently-changed-entry" },
+            ) { index, entry ->
+                GroupedRow(index, entries.size, separatorInset = 68.dp) {
+                    RecentlyChangedEntryRow(
+                        entry = entry,
+                        onClick = { onAnimeClick(entry.animeId) },
+                    )
                 }
             }
         }
@@ -925,28 +943,22 @@ private fun DashboardSectionHeader(
     onSeeAll: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .heightIn(min = 40.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Text(text = title, style = MaterialTheme.typography.headlineMedium)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        AppButton(stringResource(R.string.schedule_see_all), onSeeAll, variant = AppButtonVariant.Plain, icon = Icons.AutoMirrored.Filled.ArrowForward)
+        AppButton(stringResource(R.string.schedule_see_all), onSeeAll, variant = AppButtonVariant.Plain, icon = null)
     }
 }
 
+/** The week as the iPhone's calendar draws it: letters over circled day numbers, no card. */
 @Composable
 private fun ScheduleDateRail(
     selectedDate: LocalDate,
@@ -960,75 +972,45 @@ private fun ScheduleDateRail(
     counts: Map<LocalDate, Int> = emptyMap(),
 ) {
     val motion = LocalMotionPolicy.current
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.extraLarge) {
-        Column {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.schedule_previous_week),
-                    onPreviousWeek, Modifier.testTag("schedule-previous-week"), enabled = !previousWeek)
-                AppButton(stringResource(R.string.schedule_tab_today), onToday, Modifier.testTag("schedule-return-today"),
-                    variant = AppButtonVariant.Plain, icon = Icons.Default.Today, enabled = !todaySelected)
-                GlassIconButton(Icons.AutoMirrored.Filled.ArrowForward, stringResource(R.string.schedule_next_week),
-                    onNextWeek, Modifier.testTag("schedule-next-week"), enabled = previousWeek)
-            }
-            AnimatedContent(dates, transitionSpec = { motion.contentTransform() }, label = "schedule-week-rail") { displayedDates ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp)
-                        .height(IntrinsicSize.Min).heightIn(min = 68.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    displayedDates.forEach { date ->
-                        val isSelected = date == selectedDate
-                        val count = counts[date] ?: 0
-                        val description = androidx.compose.ui.res.pluralStringResource(R.plurals.schedule_day_count, count, date.toString(), count)
-                        val containerColor by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                            } else {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0f)
-                            },
-                            animationSpec = motion.iosTween(IosMotion.Standard),
-                            label = "date-cell-fill",
-                        )
-                        val borderColor by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
-                            } else {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0f)
-                            },
-                            animationSpec = motion.iosTween(IosMotion.Standard),
-                            label = "date-cell-border",
-                        )
-                        val scale by animateFloatAsState(
-                            targetValue = if (isSelected) 1f else 0.97f,
-                            animationSpec = motion.iosTween(IosMotion.Standard),
-                            label = "date-cell-scale",
-                        )
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                }
-                                .selectable(isSelected, role = androidx.compose.ui.semantics.Role.RadioButton) { onDateSelected(date) }
-                                .testTag("schedule-date-$date")
-                                .semantics { contentDescription = description },
-                            shape = RoundedCornerShape(13.dp),
-                            color = containerColor,
-                            contentColor = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            border = BorderStroke(0.5.dp, borderColor),
-                            tonalElevation = 0.dp,
-                        ) {
-                            DateCellContent(date, isSelected, count)
-                        }
+    val locale = LocalConfiguration.current.locales[0]
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                selectedDate.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+                    .replaceFirstChar { it.titlecase(locale) },
+                Modifier.weight(1f).padding(start = 4.dp),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            AppButton(stringResource(R.string.schedule_tab_today), onToday, Modifier.testTag("schedule-return-today"),
+                variant = AppButtonVariant.Plain, icon = null, enabled = !todaySelected)
+            GlassIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.schedule_previous_week),
+                onPreviousWeek, Modifier.testTag("schedule-previous-week"), enabled = !previousWeek, iconSize = 22.dp)
+            GlassIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.schedule_next_week),
+                onNextWeek, Modifier.testTag("schedule-next-week"), enabled = previousWeek, iconSize = 22.dp)
+        }
+        AnimatedContent(dates, transitionSpec = { motion.contentTransform() }, label = "schedule-week-rail") { displayedDates ->
+            Row(Modifier.fillMaxWidth()) {
+                displayedDates.forEach { date ->
+                    val isSelected = date == selectedDate
+                    val count = counts[date] ?: 0
+                    val description = androidx.compose.ui.res.pluralStringResource(R.plurals.schedule_day_count, count, date.toString(), count)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 68.dp)
+                            .selectable(
+                                isSelected,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = androidx.compose.ui.semantics.Role.RadioButton,
+                            ) { onDateSelected(date) }
+                            .testTag("schedule-date-$date")
+                            .semantics { contentDescription = description },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DateCellContent(date, isSelected, count)
                     }
                 }
             }
@@ -1039,36 +1021,39 @@ private fun ScheduleDateRail(
 @Composable
 private fun DateCellContent(date: LocalDate, selected: Boolean, count: Int) {
     val motion = LocalMotionPolicy.current
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = motion.iosTween(IosMotion.Standard),
-        label = "date-cell-content",
+    val accent = MaterialTheme.colorScheme.primary
+    val isToday = date == java.time.LocalDate.now(LocalScheduleZone.current)
+    val fill by animateColorAsState(
+        targetValue = if (selected) accent else accent.copy(alpha = 0f),
+        animationSpec = motion.iosTween(IosMotion.Quick),
+        label = "date-cell-fill",
     )
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
-            text = date.format(DateTimeFormatter.ofPattern("EEE", LocalConfiguration.current.locales[0])),
+            text = date.format(DateTimeFormatter.ofPattern("EEE", LocalConfiguration.current.locales[0])).uppercase(LocalConfiguration.current.locales[0]),
             style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
-        Text(
-            text = date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = contentColor,
-        )
-        Text(count.toString(), style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = .75f), modifier = Modifier.testTag("schedule-count-$date"))
+        Box(Modifier.sizeIn(minWidth = 38.dp, minHeight = 38.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+            Text(
+                text = date.dayOfMonth.toString(),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = when {
+                    selected -> MaterialTheme.colorScheme.onPrimary
+                    isToday -> accent
+                    else -> MaterialTheme.colorScheme.onBackground
+                },
+            )
+        }
+        Text(count.toString(), style = MaterialTheme.typography.labelSmall,
+            color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("schedule-count-$date"))
     }
 }
 
+/** The next broadcast as a picture card: the cover fills it and the facts sit on a scrim. */
 @Composable
 private fun FeaturedAiring(
     episode: AiringEpisode,
@@ -1079,105 +1064,78 @@ private fun FeaturedAiring(
     onIncrement: () -> Unit,
 ) {
     val motion = LocalMotionPolicy.current
-    AppMaterialSurface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 92.dp)
+            .heightIn(min = 224.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .testTag("dashboard-featured")
             .animateContentSize(animationSpec = motion.iosTween(IosMotion.Standard))
             .clickable(onClick = onClick),
-        material = AppMaterial.Grouped,
-        shape = MaterialTheme.shapes.extraLarge,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            MediaThumbnail.Small(
-                url = episode.coverImageUrl,
+        if (!episode.coverImageUrl.isNullOrBlank()) {
+            coil3.compose.AsyncImage(
+                model = episode.coverImageUrl,
                 contentDescription = episode.title,
-                modifier = Modifier.size(width = 54.dp, height = 74.dp),
+                modifier = Modifier.matchParentSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.45f),
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
+        }
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    0.25f to Color.Transparent,
+                    0.65f to Color.Black.copy(alpha = 0.55f),
+                    1f to Color.Black.copy(alpha = 0.86f),
+                ),
+            ),
+        )
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = status.uppercase(LocalConfiguration.current.locales[0]),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.75f),
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = episode.title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                val meta = Color.White.copy(alpha = 0.85f)
+                Text(airingTimeLabel(episode), style = MaterialTheme.typography.bodySmall, color = meta)
+                Text("·", style = MaterialTheme.typography.bodySmall, color = meta)
                 Text(
-                    text = status,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
+                    stringResource(R.string.schedule_episode_label, episode.episode, episode.totalEpisodes?.let { "/$it" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = meta,
                 )
-                Text(
-                    text = episode.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Text(
-                        text = airingTimeLabel(episode),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = "·",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.schedule_episode_label,
-                            episode.episode,
-                            episode.totalEpisodes?.let { "/$it" } ?: "",
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = "·",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    CountdownText(episode.airingAtEpochSeconds)
-                }
-                MalProgressText(episode = episode, compact = false)
+                Text("·", style = MaterialTheme.typography.bodySmall, color = meta)
+                CountdownText(episode.airingAtEpochSeconds, color = Color.White)
             }
-            if (isLoggedIn && episode.malListEntry != null) {
-                GlassButton(
-                    onClick = onIncrement,
-                    enabled = !isIncrementing,
-                    contentPadding = PaddingValues(horizontal = 10.dp),
-                ) { color ->
-                    if (isIncrementing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(14.dp),
-                            strokeWidth = 2.dp,
-                            color = color,
-                        )
-                    } else {
-                        Icon(
-                            Icons.Default.Add,
-                            stringResource(R.string.schedule_hero_action_watched),
-                            Modifier.size(16.dp),
-                            tint = color,
-                        )
-                    }
+            MalProgressText(episode = episode, compact = false, color = Color.White)
+        }
+        if (isLoggedIn && episode.malListEntry != null) {
+            GlassButton(
+                onClick = onIncrement,
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                enabled = !isIncrementing,
+                onImagery = true,
+                contentPadding = PaddingValues(horizontal = 14.dp),
+            ) { color ->
+                if (isIncrementing) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = color)
+                } else {
+                    Icon(Icons.Default.Add, stringResource(R.string.schedule_hero_action_watched), Modifier.size(20.dp), tint = color)
                 }
-            } else {
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(17.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
@@ -1193,58 +1151,23 @@ private fun UpcomingAiringList(
     onEditStatus: (AiringEpisode) -> Unit,
 ) {
     val motion = LocalMotionPolicy.current
-    val timelineColor = MaterialTheme.colorScheme.outlineVariant
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = motion.iosTween(IosMotion.Standard))
-            .drawBehind {
-                val x = 11.5.dp.toPx()
-                val inset = 34.dp.toPx()
-                drawLine(
-                    color = timelineColor,
-                    start = Offset(x, inset),
-                    end = Offset(x, (size.height - inset).coerceAtLeast(inset)),
-                    strokeWidth = 1.dp.toPx(),
+    Column(Modifier.fillMaxWidth().animateContentSize(animationSpec = motion.iosTween(IosMotion.Standard))) {
+        episodes.forEachIndexed { index, episode ->
+            GroupedRow(index, episodes.size, separatorInset = AiringRowTextStart) {
+                UpcomingAiringRow(
+                    episode = episode,
+                    isLoggedIn = isLoggedIn,
+                    isIncrementing = episode.malId in pendingIncrementIds,
+                    onClick = { onCardClick(episode) },
+                    onIncrement = { onIncrementEpisode(episode) },
+                    onEditStatus = { onEditStatus(episode) },
                 )
-            },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            episodes.forEachIndexed { index, episode ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier.width(24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(if (index == 0) 9.dp else 7.dp),
-                            shape = CircleShape,
-                            color = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.background),
-                        ) {}
-                    }
-                    AppMaterialSurface(
-                        modifier = Modifier.weight(1f),
-                        material = AppMaterial.Grouped,
-                        shape = MaterialTheme.shapes.extraLarge,
-                    ) {
-                        UpcomingAiringRow(
-                            episode = episode,
-                            isLoggedIn = isLoggedIn,
-                            isIncrementing = episode.malId in pendingIncrementIds,
-                            onClick = { onCardClick(episode) },
-                            onIncrement = { onIncrementEpisode(episode) },
-                            onEditStatus = { onEditStatus(episode) },
-                        )
-                    }
-                }
             }
         }
     }
 }
+
+private val AiringRowTextStart = 80.dp
 
 @Composable
 private fun UpcomingAiringRow(
@@ -1258,37 +1181,34 @@ private fun UpcomingAiringRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 70.dp)
+            .heightIn(min = 88.dp)
             .clickable(onClick = onClick)
-            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier.width(48.dp),
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Text(
-                text = airingTimeLabel(episode),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-            CountdownText(episode.airingAtEpochSeconds)
-        }
         MediaThumbnail.Small(
             url = episode.coverImageUrl,
             contentDescription = episode.title,
-            modifier = Modifier.size(width = 40.dp, height = 54.dp),
+            modifier = Modifier.size(width = 52.dp, height = 72.dp),
         )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(1.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = airingTimeLabel(episode),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+                CountdownText(episode.airingAtEpochSeconds)
+            }
             Text(
                 text = episode.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1303,24 +1223,27 @@ private fun UpcomingAiringRow(
             )
             MalProgressText(episode = episode, compact = true)
         }
+        val chevron = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
         if (isLoggedIn && episode.malListEntry != null) {
             androidx.compose.material3.IconButton(
                 onClick = onIncrement,
                 enabled = !isIncrementing,
                 modifier = Modifier.size(44.dp),
             ) {
-                if (isIncrementing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Text(
-                        text = "+1",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                Box(
+                    Modifier.size(width = 42.dp, height = 30.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isIncrementing) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(
+                            text = "+1",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
             androidx.compose.material3.IconButton(
@@ -1328,17 +1251,18 @@ private fun UpcomingAiringRow(
                 modifier = Modifier.size(44.dp).testTag("schedule-edit-${episode.airingId}"),
             ) {
                 Icon(
-                    Icons.Default.ChevronRight,
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     stringResource(R.string.schedule_edit_status_action),
-                    Modifier.size(16.dp),
+                    Modifier.size(22.dp),
+                    tint = chevron,
                 )
             }
         } else {
             Icon(
-                Icons.Default.ChevronRight,
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 4.dp).size(22.dp),
+                tint = chevron,
             )
         }
     }
@@ -1348,6 +1272,7 @@ private fun UpcomingAiringRow(
 private fun MalProgressText(
     episode: AiringEpisode,
     compact: Boolean,
+    color: Color = MaterialTheme.colorScheme.primary,
 ) {
     val entry = episode.malListEntry ?: return
     val total = entry.totalEpisodes ?: episode.totalEpisodes
@@ -1371,7 +1296,7 @@ private fun MalProgressText(
             } else {
                 MaterialTheme.typography.bodySmall
             },
-            color = MaterialTheme.colorScheme.primary,
+            color = color,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1434,14 +1359,9 @@ private fun ScheduleSeeAllSheet(
                 state = listState,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 570.dp).testTag("schedule-day-list"),
                 contentPadding = PaddingValues(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(sortedEpisodes, key = { it.airingId }, contentType = { "airing-episode" }) { episode ->
-                    AppMaterialSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        material = AppMaterial.Grouped,
-                        shape = MaterialTheme.shapes.extraLarge,
-                    ) {
+                itemsIndexed(sortedEpisodes, key = { _, it -> it.airingId }, contentType = { _, _ -> "airing-episode" }) { index, episode ->
+                    GroupedRow(index, sortedEpisodes.size, separatorInset = AiringRowTextStart) {
                         UpcomingAiringRow(
                             episode, isLoggedIn, episode.malId in pendingIncrementIds,
                             onClick = { onAnimeClick(episode) },

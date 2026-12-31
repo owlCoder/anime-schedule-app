@@ -23,7 +23,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 
-/** 46x28 visual control centered in a 50x48 accessibility target. */
+/** The iPhone's 51x31 switch centered in a 54x48 accessibility target. */
 @Composable
 fun AppSwitch(
     checked: Boolean,
@@ -44,17 +44,18 @@ fun AppSwitch(
         label = "switch-track",
     )
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 20.dp else 2.dp,
+        targetValue = if (checked) 22.dp else 2.dp,
         animationSpec = motion.iosDecelerate(IosMotion.Standard),
         label = "switch-thumb",
     )
+    val accentIsPale = MaterialTheme.colorScheme.primary.luminance() > .5f
     val thumbColor by animateColorAsState(
         targetValue = when {
-            dark && !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .5f)
-            dark && checked -> MaterialTheme.colorScheme.background
-            dark -> MaterialTheme.colorScheme.onSurfaceVariant
-            enabled -> Color.White
-            else -> Color.White.copy(alpha = .76f)
+            !enabled -> Color.White.copy(alpha = if (dark) .5f else .76f)
+            checked && accentIsPale -> MaterialTheme.colorScheme.background
+            // At night the resting thumb is a step softer than white.
+            dark && !checked -> Color(0xFFD1D1D6)
+            else -> Color.White
         },
         animationSpec = motion.iosTween(IosMotion.Standard),
         label = "switch-thumb-color",
@@ -62,7 +63,7 @@ fun AppSwitch(
 
     Box(
         modifier = modifier
-            .size(width = 50.dp, height = 48.dp)
+            .size(width = 54.dp, height = 48.dp)
             .then(if (onCheckedChange != null) Modifier.toggleable(
                 value = checked,
                 interactionSource = interactionSource,
@@ -75,7 +76,7 @@ fun AppSwitch(
     ) {
         Box(
             modifier = Modifier
-                .size(width = 46.dp, height = 28.dp)
+                .size(width = 51.dp, height = 31.dp)
                 .clip(CircleShape)
                 .background(trackColor),
             contentAlignment = Alignment.CenterStart,
@@ -83,8 +84,8 @@ fun AppSwitch(
             Box(
                 modifier = Modifier
                     .offset { IntOffset(thumbOffset.roundToPx(), 0) }
-                    .size(24.dp)
-                    .shadow(1.5.dp, CircleShape, clip = false)
+                    .size(27.dp)
+                    .shadow(2.dp, CircleShape, clip = false)
                     .clip(CircleShape)
                     .background(thumbColor),
             )

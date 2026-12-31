@@ -1,97 +1,64 @@
 package com.owlcoder.animeschedule.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.owlcoder.animeschedule.R
 
-/** System sans-serif mapped to an iOS editorial hierarchy and comfortable reading rhythm. */
+/** Inter at one optical size: large titles get its display cut, running text its text cut. */
+@OptIn(ExperimentalTextApi::class)
+private fun inter(opticalSize: Float) = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+        Font(
+            resId = R.font.inter,
+            weight = weight,
+            variationSettings = FontVariation.Settings(
+                FontVariation.weight(weight.weight),
+                FontVariation.Setting("opsz", opticalSize),
+            ),
+        )
+    },
+)
+
+private val InterText = inter(14f)
+private val InterDisplay = inter(28f)
+
+/** Inter at [size] sp, tracked a little tighter the larger it gets. */
+private fun appStyle(size: Int, weight: FontWeight, lineHeight: Int) = TextStyle(
+    fontFamily = if (size >= 20) InterDisplay else InterText,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = when {
+        size >= 28 -> (-0.022).em
+        size >= 17 -> (-0.014).em
+        else -> (-0.004).em
+    },
+)
+
+/** The iPhone text roles mapped onto Material's names. */
 val AnimeScheduleTypography = Typography(
-    displayLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.82).sp,
-    ),
-    displayMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.55).sp,
-    ),
-    displaySmall = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
-        letterSpacing = (-0.38).sp,
-    ),
-    headlineLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 25.sp,
-        lineHeight = 31.sp,
-        letterSpacing = (-0.42).sp,
-    ),
-    headlineMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = (-0.30).sp,
-    ),
-    headlineSmall = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 25.sp,
-        letterSpacing = (-0.22).sp,
-    ),
-    titleLarge = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 23.sp,
-        letterSpacing = (-0.18).sp,
-    ),
-    titleMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 21.sp,
-        letterSpacing = (-0.08).sp,
-    ),
-    titleSmall = TextStyle(
-        fontWeight = FontWeight.Medium,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontWeight = FontWeight.Normal,
-        fontSize = 17.sp,
-        lineHeight = 23.sp,
-        letterSpacing = (-0.05).sp,
-    ),
-    bodyMedium = TextStyle(
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 21.sp,
-    ),
-    bodySmall = TextStyle(
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-    ),
-    labelLarge = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
-    ),
-    labelMedium = TextStyle(
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 17.sp,
-    ),
-    labelSmall = TextStyle(
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.08.sp,
-    ),
+    displayLarge = appStyle(34, FontWeight.Bold, 40),
+    displayMedium = appStyle(34, FontWeight.Bold, 40),
+    displaySmall = appStyle(28, FontWeight.Bold, 34),
+    headlineLarge = appStyle(28, FontWeight.Bold, 34),
+    headlineMedium = appStyle(22, FontWeight.Bold, 28),
+    headlineSmall = appStyle(20, FontWeight.Bold, 25),
+    titleLarge = appStyle(20, FontWeight.SemiBold, 25),
+    titleMedium = appStyle(17, FontWeight.SemiBold, 22),
+    titleSmall = appStyle(15, FontWeight.SemiBold, 20),
+    bodyLarge = appStyle(17, FontWeight.Normal, 22),
+    bodyMedium = appStyle(16, FontWeight.Normal, 21),
+    bodySmall = appStyle(13, FontWeight.Normal, 18),
+    labelLarge = appStyle(15, FontWeight.SemiBold, 20),
+    labelMedium = appStyle(13, FontWeight.Medium, 17),
+    labelSmall = appStyle(11, FontWeight.Medium, 14),
 )
 
 val Typography = AnimeScheduleTypography

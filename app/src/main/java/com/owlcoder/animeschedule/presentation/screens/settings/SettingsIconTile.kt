@@ -16,10 +16,10 @@ import com.owlcoder.animeschedule.presentation.components.ContinuousRoundedShape
 /** A selected palette colors both tile and glyph, including dark and AMOLED themes. */
 @Composable
 internal fun SettingsIconTile(icon: ImageVector, destructive: Boolean = false, modifier: Modifier = Modifier) {
-    Surface(modifier.size(36.dp), shape = ContinuousRoundedShape(9.dp),
+    Surface(modifier.size(30.dp), shape = ContinuousRoundedShape(8.dp),
         color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         contentColor = if (destructive) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp)) }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(19.dp)) }
     }
 }

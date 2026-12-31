@@ -1,5 +1,7 @@
 package com.owlcoder.animeschedule.presentation.screens.search
 
+import com.owlcoder.animeschedule.presentation.components.GroupedRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -55,8 +57,6 @@ import com.owlcoder.animeschedule.presentation.components.AppButtonVariant
 import com.owlcoder.animeschedule.presentation.components.AppButton
 import com.owlcoder.animeschedule.presentation.components.AppSearchField
 import com.owlcoder.animeschedule.presentation.components.AppLargeHeader
-import com.owlcoder.animeschedule.presentation.components.AppMaterial
-import com.owlcoder.animeschedule.presentation.components.AppMaterialSurface
 import com.owlcoder.animeschedule.presentation.components.ContinuousRoundedShape
 import com.owlcoder.animeschedule.presentation.components.EmptyState
 import com.owlcoder.animeschedule.presentation.components.GlassIconButton
@@ -171,7 +171,7 @@ fun SearchScreen(
         ) {
             AppLargeHeader(
                 title = stringResource(R.string.search_title),
-                modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
+                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
             )
         }
 
@@ -354,21 +354,19 @@ private fun SearchContent(
 
 @Composable
 internal fun RecentSearches(searches: List<String>, onClear: () -> Unit, onSelect: (String) -> Unit, onRemove: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 112.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.search_recent), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.search_recent), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 AppButton(stringResource(R.string.search_clear_recent), onClear, variant = AppButtonVariant.Plain, icon = Icons.Default.DeleteSweep)
             }
         }
-        items(searches, key = { it }) { recent ->
-            AppMaterialSurface(Modifier.padding(horizontal = 4.dp), material = AppMaterial.Grouped, shape = MaterialTheme.shapes.large) {
+        itemsIndexed(searches, key = { _, it -> it }) { index, recent ->
+            GroupedRow(index, searches.size, separatorInset = 57.dp) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = Role.Button) { onSelect(recent) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Surface(Modifier.size(32.dp), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
-                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.History, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) }
-                        }
-                        Text(recent, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Icon(Icons.Default.History, null, Modifier.size(32.dp).padding(5.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(recent, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     GlassIconButton(Icons.Default.Close, stringResource(R.string.discovery_remove_recent, recent), { onRemove(recent) }, Modifier.testTag("recent-remove-$recent"))
                 }
@@ -380,7 +378,7 @@ internal fun RecentSearches(searches: List<String>, onClear: () -> Unit, onSelec
 @Composable
 internal fun SearchResults(results: List<AnimeSearchResult>, hasNextPage: Boolean, isLoadingMore: Boolean, bottomPadding: Dp, onAnimeClick: (AnimeSearchResult) -> Unit, onEditStatus: (AnimeSearchResult) -> Unit, onLoadMore: () -> Unit, loadMoreError: Boolean = false, onClearFilter: () -> Unit = {}) {
     val motion = LocalMotionPolicy.current
-    LazyColumn(Modifier.fillMaxSize().testTag("search-results"), contentPadding = PaddingValues(bottom = bottomPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("search-results"), contentPadding = PaddingValues(bottom = bottomPadding)) {
         if (results.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.discovery_filtered_empty), style = MaterialTheme.typography.titleMedium)
@@ -388,10 +386,13 @@ internal fun SearchResults(results: List<AnimeSearchResult>, hasNextPage: Boolea
                 AppButton(stringResource(R.string.seasonal_filter_reset), onClearFilter, icon = Icons.Default.RestartAlt, variant = AppButtonVariant.Secondary)
             }
         }
-        items(results, key = { it.anilistId }, contentType = { "search-result" }) { result ->
-            SearchResultCard(result, { onAnimeClick(result) }, if (result.malId != null) ({ onEditStatus(result) }) else null,
+        itemsIndexed(results, key = { _, it -> it.anilistId }, contentType = { _, _ -> "search-result" }) { index, result ->
+            GroupedRow(index, results.size, separatorInset = 80.dp,
                 modifier = Modifier.animateItem(fadeInSpec = motion.iosTween(IosMotion.Quick),
-                    placementSpec = motion.iosTween(IosMotion.Standard), fadeOutSpec = motion.iosTween(IosMotion.PressIn)), showDivider = false)
+                    placementSpec = motion.iosTween(IosMotion.Standard), fadeOutSpec = motion.iosTween(IosMotion.PressIn))) {
+                SearchResultCard(result, { onAnimeClick(result) }, if (result.malId != null) ({ onEditStatus(result) }) else null,
+                    showDivider = false)
+            }
         }
         if (hasNextPage || isLoadingMore) item(key = "load_more") {
             Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

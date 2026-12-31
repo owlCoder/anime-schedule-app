@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import com.owlcoder.animeschedule.ui.theme.GlassTokens
+import com.owlcoder.animeschedule.ui.theme.LocalHighContrast
 import androidx.compose.ui.unit.dp
 
 enum class AppMaterial { Background, Grouped, Elevated, Interactive }
@@ -31,8 +32,8 @@ fun AppMaterialSurface(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     content: @Composable () -> Unit,
 ) {
-    val border = if (material == AppMaterial.Background) null else BorderStroke(
-        0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+    val border = if (material == AppMaterial.Background || !LocalHighContrast.current) null else BorderStroke(
+        1.dp, MaterialTheme.colorScheme.outlineVariant,
     )
     Surface(
         modifier = modifier,

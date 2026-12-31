@@ -2,7 +2,6 @@ package com.owlcoder.animeschedule.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -479,7 +478,7 @@ fun ListStatusEditor(
 private fun EditorGroup(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = contrastBorder()
     ) {
         Column(Modifier.fillMaxWidth(), content = content)
     }

@@ -125,10 +125,13 @@ Current release: **5.12.11** (version code **48**, December 31, 2026).
 The app version is defined by `versionName` / `versionCode` in [app/build.gradle.kts](app/build.gradle.kts); the
 in-app changelog (Settings → Changelog) lists what changed in each release.
 
-### Fixed in 5.12.11
+### New in 5.12.11
+
+- iPhone-style redesign: large titles, a calendar-style week, grouped lists and a floating tab bar, set in
+  [Inter](app/licenses/Inter-OFL.txt).
 
 - Airing notifications leave the status bar when the anime is opened or the alert is marked read in the app.
-- New launcher, splash, notification and store icon: a countdown ring around a play button.
+- New launcher, splash, notification and store icon: a calendar page with cat ears and anime eyes.
 
 ### Polished in 5.12.10
 

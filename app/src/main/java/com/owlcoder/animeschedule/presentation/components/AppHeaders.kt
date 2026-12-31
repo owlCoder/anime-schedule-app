@@ -70,7 +70,7 @@ fun AppLargeHeader(
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = if (subtitle.isNullOrBlank()) 46.dp else 58.dp),
+                Modifier.fillMaxWidth().heightIn(min = if (subtitle.isNullOrBlank()) 48.dp else 60.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -87,7 +87,7 @@ fun AppLargeHeader(
 private fun LargeHeaderText(title: String, subtitle: String?, modifier: Modifier, maxLines: Int) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Text(title, color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.displayLarge,
             maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
@@ -120,8 +120,7 @@ fun AppInlineHeader(
         Text(
             text = title,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -217,7 +216,7 @@ fun GlassToolbarButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(17.dp),
+            modifier = Modifier.size(22.dp),
             tint = when {
                 !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.40f)
                 selected -> MaterialTheme.colorScheme.primary

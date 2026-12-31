@@ -1,6 +1,5 @@
 package com.owlcoder.animeschedule.presentation.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
@@ -42,7 +41,7 @@ import com.owlcoder.animeschedule.ui.theme.PillShape
 enum class AppButtonVariant { Primary, Secondary, Plain, Destructive }
 
 private val AppButtonHeight = 48.dp
-private val AppButtonShape = ContinuousRoundedShape(19.dp)
+private val AppButtonShape = androidx.compose.foundation.shape.CircleShape
 
 @Composable
 fun AppButton(
@@ -103,7 +102,7 @@ fun AppButton(
             modifier = animatedModifier,
             interactionSource = interactionSource,
             enabled = enabled,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = accent,
             onClick = onClick,
         )
 
@@ -142,7 +141,6 @@ private fun StandardOutlinedButton(
         shape = AppButtonShape,
         color = appMaterialColor(AppMaterial.Interactive),
         contentColor = color,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {

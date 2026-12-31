@@ -1,5 +1,7 @@
 package com.owlcoder.animeschedule.presentation.screens.mylist
 
+import com.owlcoder.animeschedule.presentation.components.GroupedRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -76,7 +78,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
@@ -135,15 +136,6 @@ private val statusTabs = listOf(
     WatchStatus.ON_HOLD,
     WatchStatus.DROPPED,
 )
-
-private fun WatchStatus.tabIcon(selected: Boolean): ImageVector = when (this) {
-    WatchStatus.WATCHING -> if (selected) Icons.Filled.PlayCircle else Icons.Outlined.PlayCircle
-    WatchStatus.COMPLETED -> if (selected) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
-    WatchStatus.PLAN_TO_WATCH -> if (selected) Icons.Filled.Bookmark else Icons.Outlined.Bookmark
-    WatchStatus.ON_HOLD -> if (selected) Icons.Filled.PauseCircle else Icons.Outlined.PauseCircle
-    WatchStatus.DROPPED -> if (selected) Icons.Filled.RemoveCircle else Icons.Outlined.RemoveCircle
-    WatchStatus.NOT_IN_LIST -> Icons.Outlined.Bookmark
-}
 
 @Composable
 fun MyListScreen(
@@ -461,22 +453,30 @@ internal fun LoggedInList(
                         else -> LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(top = 5.dp, bottom = 116.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (showError) {
                                 item(key = "sync-error", contentType = "error") {
                                     ErrorBanner(
                                         message = errorMsg,
                                         onRetry = onRefresh,
-                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
                                     )
                                 }
                             }
-                            items(
+                            itemsIndexed(
                                 items = uiState.entries,
-                                key = { entry -> entry.animeId },
-                                contentType = { "my-list-entry" },
-                            ) { entry ->
+                                key = { _, entry -> entry.animeId },
+                                contentType = { _, _ -> "my-list-entry" },
+                            ) { index, entry ->
+                                GroupedRow(
+                                    index, uiState.entries.size,
+                                    separatorInset = 83.dp,
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = motion.iosTween(IosMotion.Quick),
+                                        placementSpec = motion.iosDecelerate(IosMotion.Standard),
+                                        fadeOutSpec = motion.iosAccelerate(IosMotion.PressIn),
+                                    ).padding(horizontal = 16.dp),
+                                ) {
                                 MyListEntryCard(
                                     entry = entry,
                                     title = entry.title.ifEmpty { entry.animeId.toString() },
@@ -491,12 +491,9 @@ internal fun LoggedInList(
                                     onIncrementEpisode = { onIncrementEpisode(entry.animeId) },
                                     onEditStatus = { onEditStatus(entry.animeId) },
                                     showDivider = false,
-                                    modifier = Modifier.animateItem(
-                                        fadeInSpec = motion.iosTween(IosMotion.Quick),
-                                        placementSpec = motion.iosDecelerate(IosMotion.Standard),
-                                        fadeOutSpec = motion.iosAccelerate(IosMotion.PressIn),
-                                    ).padding(horizontal = 16.dp).testTag("mylist-entry-${entry.animeId}"),
+                                    modifier = Modifier.testTag("mylist-entry-${entry.animeId}"),
                                 )
+                                }
                             }
                         }
                     }
@@ -518,18 +515,18 @@ private fun StatusFilterRow(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         (listOf(null) + statusTabs).forEach { status ->
             val isSelected = status == activeFilter
             val contentColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface,
                 animationSpec = motion.iosTween(IosMotion.Standard),
                 label = "my-list-tab-color",
             )
             val containerColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surface)
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.surface,
                 animationSpec = motion.iosTween(IosMotion.Standard),
                 label = "my-list-tab-fill",
@@ -549,37 +546,20 @@ private fun StatusFilterRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier.heightIn(min = 40.dp),
                     shape = PillShape,
                     color = containerColor,
                     contentColor = contentColor,
-                    border = BorderStroke(
-                        0.5.dp,
-                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
-                        else MaterialTheme.colorScheme.outlineVariant,
-                    ),
                     tonalElevation = 0.dp,
                 ) {
                     Row(
-                        modifier = Modifier.iosPressScale(interactionSource).padding(horizontal = 12.dp),
+                        modifier = Modifier.iosPressScale(interactionSource).padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        AnimatedContent(
-                            targetState = isSelected,
-                            transitionSpec = { motion.contentTransform(durationMillis = IosMotion.Quick) },
-                            label = "my-list-tab-icon",
-                        ) { selectedState ->
-                            Icon(
-                                status?.tabIcon(selectedState) ?: Icons.AutoMirrored.Filled.FormatListBulleted,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = contentColor,
-                            )
-                        }
                         Text(
                             text = status?.displayName() ?: stringResource(R.string.list_all_statuses),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             color = contentColor,
                         )

@@ -1,5 +1,8 @@
 package com.owlcoder.animeschedule.presentation.screens.settings
 
+import com.owlcoder.animeschedule.presentation.components.fadeTopEdge
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -103,7 +106,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private val SettingsGroupShape = ContinuousRoundedShape(18.dp)
+private val SettingsGroupShape = ContinuousRoundedShape(24.dp)
 
 private enum class SettingsSheet {
     Theme,
@@ -126,6 +129,8 @@ private enum class SettingsSheet {
 private data class SettingsItem(
     val icon: ImageVector, val title: String, val value: String,
     val sheet: SettingsSheet, val keywords: String = "", val destructive: Boolean = false,
+    /** A description rather than a setting's value: searched, but not drawn. */
+    val hint: Boolean = false,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -159,11 +164,13 @@ fun SettingsScreen(
     }
     val groups = listOf(
         stringResource(R.string.settings_section_preferences) to listOf(
-            SettingsItem(Icons.Default.DashboardCustomize, stringResource(R.string.shortcuts_title), stringResource(R.string.shortcuts_settings_hint), SettingsSheet.Shortcuts, "shortcuts precice prečice tools alatke"),
+            SettingsItem(Icons.Default.DashboardCustomize, stringResource(R.string.shortcuts_title), stringResource(R.string.shortcuts_settings_hint), SettingsSheet.Shortcuts, "shortcuts precice prečice tools alatke", hint = true),
             SettingsItem(Icons.Default.Palette, stringResource(R.string.settings_appearance),
                 if (uiState.themeOptions.scheduled) stringResource(R.string.scheduled_theme) else "${themeModeLabel(uiState.themeMode)} · ${stringResource(uiState.themeOptions.palette.labelRes())}",
                 SettingsSheet.Theme, "theme tema izgled colors boje palettes palete color"),
-            SettingsItem(Icons.Default.Tune, stringResource(R.string.appearance_display), stringResource(R.string.display_settings_hint), SettingsSheet.Display, "display prikaz amoled contrast kontrast animation animacije compact raspored schedule automatska"),
+            SettingsItem(Icons.Default.Tune, stringResource(R.string.appearance_display), stringResource(R.string.display_settings_hint), SettingsSheet.Display, "display prikaz amoled contrast kontrast animation animacije compact raspored schedule automatska", hint = true),
+        ),
+        stringResource(R.string.nav_schedule) to listOf(
             SettingsItem(Icons.Default.Notifications, stringResource(R.string.settings_notifications),
                 if (uiState.notificationsEnabled && !permissionGranted) stringResource(R.string.notification_permission_needed) else if (uiState.notificationsEnabled) "${stringResource(R.string.settings_notifications_on)} · ${notificationOffsetLabel(uiState.notificationOffsetMinutes)}" else stringResource(R.string.settings_notifications_off), SettingsSheet.Notifications, "reminder podsetnik"),
             SettingsItem(Icons.Default.Public, stringResource(R.string.settings_timezone), uiState.timezoneId.ifEmpty { stringResource(R.string.settings_timezone_system) }, SettingsSheet.Timezone),
@@ -172,32 +179,34 @@ fun SettingsScreen(
         ),
         stringResource(R.string.settings_section_data_sources) to listOf(
             SettingsItem(Icons.Default.CloudSync, stringResource(R.string.sync_center), syncHeadline(sync.state), SettingsSheet.Sync, "sync synchronization sinhronizacija internet pending čekanje cekanje"),
-            SettingsItem(Icons.Default.PlayCircle, stringResource(R.string.settings_watch_sources), stringResource(R.string.settings_watch_sources_subtitle), SettingsSheet.WatchSources),
-            SettingsItem(Icons.Default.Backup, stringResource(R.string.personal_backup), stringResource(R.string.personal_backup_subtitle), SettingsSheet.Backup, "restore export import vrati izvoz uvoz"),
+            SettingsItem(Icons.Default.PlayCircle, stringResource(R.string.settings_watch_sources), stringResource(R.string.settings_watch_sources_subtitle), SettingsSheet.WatchSources, hint = true),
+            SettingsItem(Icons.Default.Backup, stringResource(R.string.personal_backup), stringResource(R.string.personal_backup_subtitle), SettingsSheet.Backup, "restore export import vrati izvoz uvoz", hint = true),
             SettingsItem(Icons.Default.Storage, stringResource(R.string.settings_cache), stringResource(R.string.settings_cache_value, formatBytes(cacheSizeBytes), uiState.cacheRetentionDays), SettingsSheet.CacheRetention),
-            SettingsItem(Icons.Default.DeleteSweep, stringResource(R.string.settings_clear_cache), stringResource(cacheActionMessageRes ?: R.string.settings_clear_cache_subtitle), SettingsSheet.ClearCache, destructive = true),
+            SettingsItem(Icons.Default.DeleteSweep, stringResource(R.string.settings_clear_cache), stringResource(cacheActionMessageRes ?: R.string.settings_clear_cache_subtitle), SettingsSheet.ClearCache, destructive = true, hint = cacheActionMessageRes == null),
         ),
         stringResource(R.string.settings_section_about) to listOf(
-            SettingsItem(Icons.Default.Update, stringResource(R.string.settings_changelog), stringResource(R.string.settings_changelog_subtitle), SettingsSheet.Changelog),
-            SettingsItem(Icons.Default.Info, stringResource(R.string.settings_about), stringResource(R.string.settings_about_subtitle), SettingsSheet.About),
+            SettingsItem(Icons.Default.Update, stringResource(R.string.settings_changelog), stringResource(R.string.settings_changelog_subtitle), SettingsSheet.Changelog, hint = true),
+            SettingsItem(Icons.Default.Info, stringResource(R.string.settings_about), stringResource(R.string.settings_about_subtitle), SettingsSheet.About, hint = true),
         ),
     )
     val accountSection = stringResource(R.string.settings_section_account)
     val search = query.trim()
     val filtered = groups.map { (title, rows) -> title to rows.filter { search.isBlank() || title.contains(search, true) || "${it.title} ${it.value} ${it.keywords}".contains(search, true) } }.filter { it.second.isNotEmpty() }
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.background) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).statusBarsPadding(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = navBarHeight + 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            item("header") { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold) }
+        LazyColumn(Modifier.fillMaxSize().padding(padding).statusBarsPadding().fadeTopEdge(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = navBarHeight + 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            item("header") { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displayLarge) }
             item("search") { AppSearchField(query, { query = it }, Modifier.testTag("settings-search"), stringResource(R.string.settings_search), Icons.Default.Search, onClear = { query = "" }) }
             if (search.isBlank() || "MyAnimeList ${uiState.username} ${accountSection}".contains(search, true)) item("account") {
                 SettingsSection(stringResource(R.string.settings_section_account)) {
-                    SettingsGroup { AccountRow(uiState.isLoggedIn, uiState.username, uiState.avatarUrl, loginState is LoginState.InProgress) {
-                        if (uiState.isLoggedIn) {
-                            if (sync.state.pendingCount > 0) activeSheet = SettingsSheet.Logout else authViewModel.logout()
-                        } else authViewModel.launchMalLogin(context)
-                    } }
-                    Spacer(Modifier.height(10.dp))
-                    SyncSummary(sync.state) { activeSheet = SettingsSheet.Sync }
+                    SettingsGroup {
+                        AccountRow(uiState.isLoggedIn, uiState.username, uiState.avatarUrl, loginState is LoginState.InProgress) {
+                            if (uiState.isLoggedIn) {
+                                if (sync.state.pendingCount > 0) activeSheet = SettingsSheet.Logout else authViewModel.logout()
+                            } else authViewModel.launchMalLogin(context)
+                        }
+                        SettingsDivider()
+                        SyncSummary(sync.state) { activeSheet = SettingsSheet.Sync }
+                    }
                     (loginState as? LoginState.Failed)?.let { Text(stringResource(it.reason.messageRes()), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             }
@@ -205,7 +214,7 @@ fun SettingsScreen(
                 SettingsSection(title) {
                     SettingsGroup {
                         rows.forEachIndexed { index, row ->
-                            SettingsRow(row.icon, row.title, row.value, {
+                            SettingsRow(row.icon, row.title, if (row.hint) "" else row.value, {
                                 focus.clearFocus(force = true)
                                 keyboard?.hide()
                                 activeSheet = row.sheet
@@ -260,11 +269,10 @@ private fun SettingsSection(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 10.dp, bottom = 5.dp),
+            modifier = Modifier.padding(start = 16.dp, bottom = 6.dp),
         )
         content()
     }
@@ -292,8 +300,8 @@ private fun AccountRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 80.dp)
-            .padding(horizontal = 12.dp),
+            .heightIn(min = 84.dp)
+            .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (avatarUrl.isNotBlank()) {
@@ -301,13 +309,13 @@ private fun AccountRow(
                 model = avatarUrl,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(56.dp)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
             )
         } else {
             Surface(
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(56.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 tonalElevation = 0.dp,
@@ -316,7 +324,7 @@ private fun AccountRow(
                     Icon(
                         Icons.Default.AccountCircle,
                         contentDescription = null,
-                        modifier = Modifier.size(29.dp),
+                        modifier = Modifier.size(38.dp),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -331,8 +339,7 @@ private fun AccountRow(
         ) {
             Text(
                 text = if (isLoggedIn && username.isNotBlank()) username else "MyAnimeList",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -365,44 +372,42 @@ private fun SettingsRow(
 ) {
 
     val source = remember { MutableInteractionSource() }
+    val compact = LocalCompactLayout.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = if (LocalCompactLayout.current) 56.dp else 66.dp)
+            .heightIn(min = if (compact) 48.dp else 54.dp)
             .iosPressScale(source, pressedScale = .99f)
             .clickable(source, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = if (LocalCompactLayout.current) 8.dp else 12.dp),
+            .padding(start = 16.dp, end = 12.dp, top = if (compact) 6.dp else 9.dp, bottom = if (compact) 6.dp else 9.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsIconTile(icon, destructive = titleColor == MaterialTheme.colorScheme.error)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 10.dp, end = 7.dp),
-        ) {
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = titleColor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (value.isNotBlank()) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = titleColor,
+                text = value,
+                modifier = Modifier.widthIn(max = 160.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (value.isNotBlank()) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
         if (trailing != null) trailing() else Icon(
-            Icons.Default.ChevronRight,
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            modifier = Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
         )
     }
 }
@@ -410,7 +415,7 @@ private fun SettingsRow(
 @Composable
 private fun SettingsDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(start = 60.dp, end = 14.dp),
+        modifier = Modifier.padding(start = 58.dp),
         thickness = 0.5.dp,
         color = MaterialTheme.colorScheme.outlineVariant,
     )

@@ -1,5 +1,9 @@
 package com.owlcoder.animeschedule.presentation.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -38,6 +42,15 @@ fun ToolShortcut.icon(): ImageVector = when (this) {
     ToolShortcut.CALENDAR -> Icons.Default.CalendarMonth
     ToolShortcut.SYNC -> Icons.Default.CloudSync
 }
+/** Each shortcut keeps its colour, as rows do in the iPhone's Settings. */
+private fun ToolShortcut.tileColor(): Color = when (this) {
+    ToolShortcut.PLANNER -> Color(0xFFFF9500)
+    ToolShortcut.WEEK_OVERVIEW -> Color(0xFFFF3B30)
+    ToolShortcut.FAVORITES -> Color(0xFFFFB800)
+    ToolShortcut.HISTORY -> Color(0xFF5856D6)
+    ToolShortcut.CALENDAR -> Color(0xFF34C759)
+    ToolShortcut.SYNC -> Color(0xFF007AFF)
+}
 private fun ToolShortcut.shortLabelRes(): Int = when (this) {
     ToolShortcut.PLANNER -> R.string.shortcut_planner_label
     ToolShortcut.HISTORY -> R.string.shortcut_history_label
@@ -53,7 +66,7 @@ fun ToolShortcutBar(values: List<ToolShortcut>, onOpen: (ToolShortcut) -> Unit, 
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("tool-shortcuts")) {
         val columns = if (selected.size == 3 && maxWidth >= 320.dp && fontScale <= 1.2f) 3 else 2
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.shortcuts_title), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 IconButton(onCustomize, Modifier.size(40.dp).testTag("shortcut-customize")) {
@@ -66,13 +79,13 @@ fun ToolShortcutBar(values: List<ToolShortcut>, onOpen: (ToolShortcut) -> Unit, 
                         val fullLabel = stringResource(value.labelRes())
                         Surface(onClick = { onOpen(value) },
                             modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).testTag("shortcut-${value.name}").semantics { contentDescription = fullLabel },
-                            shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(.5.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                            Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                Icon(value.icon(), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(value.shortLabelRes()), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.size(30.dp).background(value.tileColor(), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                    Icon(value.icon(), null, Modifier.size(19.dp), tint = Color.White)
+                                }
+                                Text(stringResource(value.shortLabelRes()), style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

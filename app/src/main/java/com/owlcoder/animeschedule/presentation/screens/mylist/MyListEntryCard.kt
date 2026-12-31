@@ -1,6 +1,5 @@
 package com.owlcoder.animeschedule.presentation.screens.mylist
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,7 +47,6 @@ import com.owlcoder.animeschedule.R
 import androidx.compose.material.icons.filled.PushPin
 import com.owlcoder.animeschedule.domain.model.MalListEntry
 import com.owlcoder.animeschedule.domain.model.WatchStatus
-import com.owlcoder.animeschedule.presentation.components.ContinuousRoundedShape
 import com.owlcoder.animeschedule.presentation.components.MediaThumbnail
 import com.owlcoder.animeschedule.presentation.components.displayName
 import com.owlcoder.animeschedule.presentation.components.iosPressScale
@@ -88,23 +86,16 @@ fun MyListEntryCard(
     val cardInteraction = remember { MutableInteractionSource() }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .iosPressScale(cardInteraction, pressedScale = 0.992f),
-            shape = ContinuousRoundedShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(
-                0.5.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-            ),
-            tonalElevation = 0.dp,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = if (compact) 96.dp else 112.dp)
-                    .padding(12.dp),
+                    .heightIn(min = if (compact) 92.dp else 108.dp)
+                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
@@ -129,8 +120,7 @@ fun MyListEntryCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = title, style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold, maxLines = 2,
+                            text = title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         FlowRow(
@@ -146,21 +136,14 @@ fun MyListEntryCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                             )
-                            Surface(
-                                shape = CircleShape,
-                                color = statusTint.copy(alpha = 0.12f),
-                                contentColor = statusTint,
-                                tonalElevation = 0.dp,
-                            ) {
-                                Text(
-                                    text = entry.status.displayName(),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                            Text(
+                                text = entry.status.displayName(),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusTint,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             if (entry.score > 0) {
                                 Text(
                                     text = "★ ${entry.score}",
@@ -185,7 +168,7 @@ fun MyListEntryCard(
                                 progress = { progress },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(3.dp)
+                                    .height(4.dp)
                                     .clip(CircleShape),
                                 color = statusTint,
                                 trackColor = statusTint.copy(alpha = 0.12f),
@@ -197,7 +180,7 @@ fun MyListEntryCard(
                     }
                 }
 
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (entry.status == WatchStatus.WATCHING) {
                         GlassListAction(
@@ -264,16 +247,12 @@ private fun GlassListAction(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(34.dp),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.82f),
-            border = BorderStroke(
-                0.5.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f),
-            ),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
             tonalElevation = 0.dp,
         ) {
-            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
                 content()
             }
         }

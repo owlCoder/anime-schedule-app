@@ -29,16 +29,19 @@ import com.owlcoder.animeschedule.presentation.components.rememberMotionPolicy
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 
-/** Compact content shapes; large curvature is reserved for sheets and floating chrome. */
+/** Soft iPhone corners: grouped cards are 24dp, what sits inside them follows. */
 val AnimeScheduleShapes = Shapes().copy(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(9.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(24.dp),
 )
 
 val LocalCompactLayout = compositionLocalOf { false }
+
+/** Cards are borderless unless the reader asked for stronger contrast. */
+val LocalHighContrast = compositionLocalOf { false }
 
 /** Resolved mode, including system/scheduled themes and dynamic colors. Cards retain their tone. */
 val LocalAmoledDark = compositionLocalOf { false }
@@ -59,16 +62,16 @@ private fun darkColors(primary: Color) = darkColorScheme(
     background = AppDarkBackground,
     onBackground = Color.White,
     surface = AppDarkGrouped,
-    onSurface = Color(0xFFF2F2F4),
+    onSurface = Color.White,
     surfaceVariant = AppDarkSecondary,
-    onSurfaceVariant = Color(0xFFB2B2B8),
+    onSurfaceVariant = Color(0xFF98989F),
     surfaceContainerLowest = AppDarkBackground,
     surfaceContainerLow = AppDarkGrouped,
     surfaceContainer = AppDarkGrouped,
     surfaceContainerHigh = AppDarkElevated,
     surfaceContainerHighest = AppDarkSecondary,
     outline = Color(0xFF7C7C82),
-    outlineVariant = Color(0xFF3D3D42),
+    outlineVariant = Color(0xFF38383A),
     error = Color(0xFFFF453A),
     onError = Color.White,
     errorContainer = Color(0xFF4A1512),
@@ -88,18 +91,18 @@ private fun lightColors(primary: Color) = lightColorScheme(
     secondaryContainer = AppLightSecondary,
     onSecondaryContainer = Color.Black,
     background = AppLightBackground,
-    onBackground = Color(0xFF10131A),
+    onBackground = Color.Black,
     surface = AppLightGrouped,
-    onSurface = Color(0xFF141820),
+    onSurface = Color.Black,
     surfaceVariant = AppLightSecondary,
-    onSurfaceVariant = Color(0xFF5E6675),
+    onSurfaceVariant = Color(0xFF6C6C70),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = AppLightGrouped,
     surfaceContainer = AppLightGrouped,
     surfaceContainerHigh = AppLightElevated,
     surfaceContainerHighest = AppLightSecondary,
-    outline = Color(0xFF8B94A3),
-    outlineVariant = Color(0xFF5E6675).copy(alpha = 0.24f),
+    outline = Color(0xFF8E8E93),
+    outlineVariant = Color(0xFFDCDCE0),
     error = Color(0xFFFF3B30),
     onError = Color.White,
     errorContainer = Color(0xFFFFE7E5),
@@ -122,7 +125,7 @@ private fun Color.compositeOver(background: Color): Color {
 /** Palette roles are shared by cards, sheets and chrome rather than hard-coded by each view. */
 internal fun buildAppColorScheme(dark: Boolean, options: ThemeOptions): ColorScheme {
     val seed = when (options.palette) {
-        ThemePalette.CLASSIC -> Color(if (dark) 0xFF3D8FD6 else 0xFF007AFF)
+        ThemePalette.CLASSIC -> Color(if (dark) 0xFF409CFF else 0xFF007AFF)
         ThemePalette.MIDNIGHT -> Color(if (dark) 0xFFB6B3FF else 0xFF5954AD)
         ThemePalette.SAKURA -> Color(if (dark) 0xFFFFADC4 else 0xFFAC345C)
         ThemePalette.FOREST -> Color(if (dark) 0xFF9BD6AE else 0xFF256A43)
@@ -138,17 +141,7 @@ internal fun buildAppColorScheme(dark: Boolean, options: ThemeOptions): ColorSch
         ThemePalette.MINT -> Color(if (dark) 0xFF8DDBC7 else 0xFF146C58)
         ThemePalette.GOLD -> Color(if (dark) 0xFFF0D17C else 0xFF806116)
     }
-    val scheme = if (dark) darkColors(seed) else lightColors(seed)
-    val tinted = if (options.palette == ThemePalette.CLASSIC) scheme else scheme.copy(
-        background = lerp(if (dark) Color(0xFF101116) else Color(0xFFF7F7FA), seed, if (dark) 0.05f else 0.04f),
-        surface = lerp(if (dark) Color(0xFF18191F) else Color.White, seed, 0.04f),
-        surfaceContainerLow = lerp(if (dark) Color(0xFF18191F) else Color.White, seed, 0.04f),
-        surfaceContainer = lerp(if (dark) Color(0xFF1E1F25) else Color(0xFFF9F9FC), seed, 0.05f),
-        surfaceContainerHigh = lerp(if (dark) Color(0xFF24252C) else Color(0xFFF4F4F8), seed, 0.06f),
-        surfaceContainerHighest = lerp(if (dark) Color(0xFF2D2E36) else Color(0xFFE8E9EF), seed, 0.07f),
-        surfaceVariant = lerp(if (dark) Color(0xFF2D2E36) else Color(0xFFE8E9EF), seed, 0.07f),
-    )
-    return enhanceScheme(tinted, dark, options)
+    return enhanceScheme(if (dark) darkColors(seed) else lightColors(seed), dark, options)
 }
 
 private fun enhanceScheme(scheme: ColorScheme, dark: Boolean, options: ThemeOptions): ColorScheme {
@@ -157,10 +150,11 @@ private fun enhanceScheme(scheme: ColorScheme, dark: Boolean, options: ThemeOpti
     val surfaces = listOf(scheme.surface, scheme.surfaceContainerHigh, scheme.surfaceContainerHighest, scheme.primaryContainer)
     val reference = if (dark) surfaces.maxBy { it.luminance() } else surfaces.minBy { it.luminance() }
     var primary = scheme.primary
-    repeat(20) {
+    repeat(100) {
         val contrast = (maxOf(primary.luminance(), reference.luminance()) + 0.05f) /
             (minOf(primary.luminance(), reference.luminance()) + 0.05f)
-        if (contrast < 4.5f) primary = lerp(primary, if (dark) Color.White else Color.Black, 0.1f)
+        // Small steps, so a bright accent darkens no further than it has to.
+        if (contrast < 4.5f) primary = lerp(primary, if (dark) Color.White else Color.Black, 0.02f)
     }
     return scheme.copy(
         primary = primary, onPrimary = primary.onAccent(), onPrimaryContainer = primary,
@@ -219,6 +213,7 @@ fun AnimeScheduleTheme(
         CompositionLocalProvider(
             LocalCompactLayout provides options.compactLayout,
             LocalAmoledDark provides (darkTheme && options.amoled),
+            LocalHighContrast provides options.highContrast,
         ) {
             ProvideMotionPolicy(policy = motion, content = content)
         }

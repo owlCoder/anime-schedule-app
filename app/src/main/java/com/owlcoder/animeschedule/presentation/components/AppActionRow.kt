@@ -1,6 +1,5 @@
 package com.owlcoder.animeschedule.presentation.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -26,8 +25,7 @@ fun AppActionRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier
     val content = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .42f)
     Surface(modifier.fillMaxWidth().iosPressScale(source, pressedScale = .99f).clip(MaterialTheme.shapes.large)
         .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
-        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(.5.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.heightIn(min = if (compact) 48.dp else 60.dp).padding(horizontal = 14.dp, vertical = if (compact) 10.dp else 14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(Modifier.size(if (compact) 32.dp else 36.dp), shape = MaterialTheme.shapes.medium,
@@ -35,7 +33,7 @@ fun AppActionRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier
                 Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = if (enabled) MaterialTheme.colorScheme.primary else content) }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(label, style = MaterialTheme.typography.titleSmall, color = content)
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = content)
                 subtitle?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall,
                     color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else content) }
             }

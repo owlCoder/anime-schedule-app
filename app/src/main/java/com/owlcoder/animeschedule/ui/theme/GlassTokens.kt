@@ -23,8 +23,8 @@ object GlassTokens {
     val selectedFillDark = Color(0xFF3A3A3C).copy(alpha = 0.78f)
 
     val chromeRadius: Dp = 24.dp
-    val sheetRadius: Dp = 24.dp
-    val contentRadius: Dp = 16.dp
-    val groupRadius: Dp = 14.dp
+    val sheetRadius: Dp = 32.dp
+    val contentRadius: Dp = 20.dp
+    val groupRadius: Dp = 24.dp
     val controlRadius: Dp = 12.dp
 }

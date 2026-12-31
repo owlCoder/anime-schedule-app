@@ -1,6 +1,5 @@
 package com.owlcoder.animeschedule.presentation.screens.search
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.owlcoder.animeschedule.R
 import com.owlcoder.animeschedule.domain.model.AnimeSearchResult
-import com.owlcoder.animeschedule.presentation.components.ContinuousRoundedShape
 import com.owlcoder.animeschedule.presentation.components.MediaThumbnail
 import com.owlcoder.animeschedule.presentation.components.iosPressScale
 import java.util.Locale
@@ -65,26 +63,18 @@ fun SearchResultCard(
     val cardInteraction = remember { MutableInteractionSource() }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 3.dp)
                 .iosPressScale(cardInteraction, pressedScale = 0.992f),
-            shape = ContinuousRoundedShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.58f),
-            border = BorderStroke(
-                0.5.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.48f),
-            ),
-            tonalElevation = 0.dp,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = if (compact) 72.dp else 86.dp)
-                    .padding(start = 10.dp, end = 7.dp, top = if (compact) 5.dp else 9.dp, bottom = if (compact) 5.dp else 9.dp),
+                    .padding(start = 16.dp, end = 8.dp, top = if (compact) 6.dp else 10.dp, bottom = if (compact) 6.dp else 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -101,7 +91,7 @@ fun SearchResultCard(
                     MediaThumbnail.Small(
                         url = result.coverImageUrl,
                         contentDescription = displayTitle,
-                        modifier = Modifier.size(if (compact) 42.dp else 50.dp, if (compact) 56.dp else 68.dp),
+                        modifier = Modifier.size(if (compact) 44.dp else 52.dp, if (compact) 60.dp else 72.dp),
                     )
                     Column(
                         modifier = Modifier.weight(1f),
@@ -109,8 +99,7 @@ fun SearchResultCard(
                     ) {
                         Text(
                             text = displayTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleMedium,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -198,16 +187,12 @@ private fun SearchListAction(
         Surface(
             modifier = Modifier.size(34.dp),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.82f),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
             contentColor = if (result.userListEntry == null) {
                 MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            border = BorderStroke(
-                0.5.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f),
-            ),
             tonalElevation = 0.dp,
         ) {
             Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {

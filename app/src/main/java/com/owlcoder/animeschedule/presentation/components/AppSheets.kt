@@ -57,7 +57,12 @@ fun AppSheet(
 ) {
     val motion = LocalMotionPolicy.current
     val dark = MaterialTheme.colorScheme.background.luminance() < .35f
-    val container = if (LocalAmoledDark.current) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+    // Sheets are grouped pages too: cards need a canvas a step behind them.
+    val container = when {
+        LocalAmoledDark.current -> Color.Black
+        MaterialTheme.colorScheme.background.luminance() < .35f -> Color(0xFF121214)
+        else -> MaterialTheme.colorScheme.background
+    }
     val toast = LocalToast.current
     val sheetKey = remember { Any() }
     val visible = remember { MutableTransitionState(false) }

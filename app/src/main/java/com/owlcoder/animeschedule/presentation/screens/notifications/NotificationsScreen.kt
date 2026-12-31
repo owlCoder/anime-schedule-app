@@ -1,6 +1,5 @@
 package com.owlcoder.animeschedule.presentation.screens.notifications
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -46,21 +44,17 @@ internal fun NotificationCard(
 ) {
     val unread = !notification.isRead
     val interaction = remember { MutableInteractionSource() }
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = if (unread) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(.5.dp, if (unread) MaterialTheme.colorScheme.primary.copy(alpha = .28f)
-            else MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+    // A row of the day's grouped card; the list draws the card around it.
+    Box(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.weight(1f).iosPressScale(interaction, .992f)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MediaThumbnail.Small(notification.coverImageUrl, notification.title, Modifier.size(52.dp, 70.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(notification.title, style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
+                MediaThumbnail.Small(notification.coverImageUrl, notification.title, Modifier.size(46.dp, 62.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(notification.title, style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 3, overflow = TextOverflow.Ellipsis)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
