@@ -1,102 +1,186 @@
+"""Draws the Anime Schedule mark: Android vector drawables and Play Store graphics.
+
+The mark is a countdown ring around a play triangle; the dot in the open quarter is the next episode.
+Both outputs come from the same geometry (a 108 x 108 adaptive-icon viewport). Run from anywhere:
+
+    python3 play-store-assets/generate_assets.py
+"""
+
+import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 
 OUT = Path(__file__).parent
+RES = OUT.parent / "app/src/main/res/drawable"
 
-VIOLET_START = (139, 92, 246)   # #8B5CF6
-VIOLET_END = (91, 33, 182)      # #5B21B6
+BG_START, BG_END = "#2E2268", "#110D26"
+RING_START, RING_END = "#FF6F61", "#FFC857"
+WHITE = "#FFFFFF"
+
+RADIUS = 26  # ring centre line
+STROKE = 7
+DOT_RADIUS = 4.6
+DOT = (54 - RADIUS * math.cos(math.pi / 4), 54 - RADIUS * math.sin(math.pi / 4))
+PLAY = [(47, 42), (47, 66), (67, 54)]
+PLAY_STROKE = 5  # round join gives the triangle its soft corners
 
 
-def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    family = "segoeuib.ttf" if bold else "segoeui.ttf"
-    return ImageFont.truetype(f"C:/Windows/Fonts/{family}", size=size)
+def rgb(value: str) -> tuple[int, int, int]:
+    return tuple(int(value[i : i + 2], 16) for i in (1, 3, 5))
 
 
-def gradient(size: tuple[int, int], start: tuple[int, int, int], end: tuple[int, int, int]) -> Image.Image:
+# --- Android vectors -------------------------------------------------------
+
+RING_PATH = f"M54,{54 - RADIUS}A{RADIUS},{RADIUS} 0,1 1,{54 - RADIUS},54"
+DOT_PATH = (
+    f"M{DOT[0] - DOT_RADIUS:.2f},{DOT[1]:.2f}"
+    f"a{DOT_RADIUS},{DOT_RADIUS} 0,1 0,{2 * DOT_RADIUS} 0"
+    f"a{DOT_RADIUS},{DOT_RADIUS} 0,1 0,-{2 * DOT_RADIUS} 0Z"
+)
+PLAY_PATH = "M" + "L".join(f"{x},{y}" for x, y in PLAY) + "Z"
+
+HEADER = '<?xml version="1.0" encoding="utf-8"?>\n'
+NAMESPACES = 'xmlns:aapt="http://schemas.android.com/aapt" xmlns:android="http://schemas.android.com/apk/res/android"'
+
+
+def gradient_attr(name: str, start: str, end: str, lo: int, hi: int) -> str:
+    return (
+        f'        <aapt:attr name="android:{name}">\n'
+        f'            <gradient android:type="linear" android:startX="{lo}" android:startY="{lo}" '
+        f'android:endX="{hi}" android:endY="{hi}">\n'
+        f'                <item android:offset="0" android:color="#FF{start[1:]}" />\n'
+        f'                <item android:offset="1" android:color="#FF{end[1:]}" />\n'
+        "            </gradient>\n"
+        "        </aapt:attr>\n"
+    )
+
+
+def mark(colored: bool) -> str:
+    ring = (
+        f'    <path android:pathData="{RING_PATH}" android:strokeWidth="{STROKE}" android:strokeLineCap="round"'
+    )
+    if colored:
+        ring += ">\n" + gradient_attr("strokeColor", RING_START, RING_END, 28, 80) + "    </path>\n"
+    else:
+        ring += f' android:strokeColor="{WHITE}" />\n'
+    dot_color = RING_START if colored else WHITE
+    return (
+        ring
+        + f'    <path android:pathData="{DOT_PATH}" android:fillColor="{dot_color}" />\n'
+        + f'    <path android:pathData="{PLAY_PATH}" android:fillColor="{WHITE}" android:strokeColor="{WHITE}" '
+        + f'android:strokeWidth="{PLAY_STROKE}" android:strokeLineJoin="round" />\n'
+    )
+
+
+def vector(body: str, size: int = 108, viewport: int = 108) -> str:
+    return (
+        f"{HEADER}<vector {NAMESPACES}\n"
+        f'    android:width="{size}dp" android:height="{size}dp" '
+        f'android:viewportWidth="{viewport}" android:viewportHeight="{viewport}">\n'
+        f"{body}</vector>\n"
+    )
+
+
+def background(path: str, lo: int, hi: int) -> str:
+    return (
+        f'    <path android:pathData="{path}">\n'
+        + gradient_attr("fillColor", BG_START, BG_END, lo, hi)
+        + "    </path>\n"
+    )
+
+
+def write_vectors() -> None:
+    rounded = "M30,8H78C90.2,8 100,17.8 100,30V78C100,90.2 90.2,100 78,100H30C17.8,100 8,90.2 8,78V30C8,17.8 17.8,8 30,8Z"
+    drawables = {
+        "ic_launcher_background": vector(background("M0,0H108V108H0Z", 0, 108)),
+        "ic_launcher_foreground": vector(mark(colored=True)),
+        "ic_launcher_monochrome": vector(mark(colored=False)),
+        "ic_app_icon": vector(background(rounded, 8, 100) + mark(colored=True)),
+        # Status bar icons are 24 dp: crop the viewport to the mark itself.
+        "ic_notification": vector(
+            '    <group android:translateX="-22" android:translateY="-22">\n' + mark(colored=False) + "    </group>\n",
+            size=24,
+            viewport=64,
+        ),
+    }
+    for name, content in drawables.items():
+        (RES / f"{name}.xml").write_text(content, encoding="utf-8")
+
+
+# --- Play Store graphics ---------------------------------------------------
+
+SUPERSAMPLE = 4
+
+
+def gradient(size: tuple[int, int], start: str, end: str) -> Image.Image:
     width, height = size
-    image = Image.new("RGB", size)
-    pixels = image.load()
-    denominator = max(width + height - 2, 1)
-    for y in range(height):
-        for x in range(width):
-            t = (x + y) / denominator
-            pixels[x, y] = tuple(round(a + (b - a) * t) for a, b in zip(start, end))
-    return image
+    ramp = Image.new("L", (width, height))
+    ramp.putdata([round(255 * (x + y) / (width + height - 2)) for y in range(height) for x in range(width)])
+    return Image.composite(Image.new("RGB", size, rgb(end)), Image.new("RGB", size, rgb(start)), ramp)
 
 
-def draw_monogram(draw: ImageDraw.ImageDraw, center: tuple[int, int], scale: float, color: str = "#FFFFFF") -> None:
-    """'AS' monogram: a bold triangular 'A' (hollow crossbar) + a compact 'S' raised to
-    its upper-right — same glyph as ic_launcher_foreground.xml, redrawn at asset scale."""
-    cx, cy = center
+def draw_mark(image: Image.Image, center: tuple[float, float], scale: float) -> None:
+    """Paints the mark onto `image`; `scale` is pixels per viewport unit."""
 
     def pt(x: float, y: float) -> tuple[float, float]:
-        # Source glyph is authored on a 0..108 viewport, origin centred at (54, 54).
-        return (cx + (x - 54) * scale, cy + (y - 54) * scale)
+        return center[0] + (x - 54) * scale, center[1] + (y - 54) * scale
 
-    a_outer = [
-        pt(40, 30), pt(58, 30), pt(72, 78), pt(61, 78),
-        pt(57.5, 66), pt(40.5, 66), pt(37, 78), pt(26, 78),
-    ]
-    draw.polygon(a_outer, fill=color)
-    a_hole = [pt(43.7, 56), pt(54.3, 56), pt(49, 37.5)]
-    # Punch the crossbar hole using the background gradient colour sampled at centre.
-    hole_fill = draw._image.getpixel((int(cx), int(cy))) if hasattr(draw, "_image") else (91, 33, 182)
-    draw.polygon(a_hole, fill=hole_fill)
+    def disc(draw: ImageDraw.ImageDraw, point: tuple[float, float], radius: float, fill) -> None:
+        x, y = pt(*point)
+        r = radius * scale
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=fill)
 
-    s_path = [
-        pt(62, 32), pt(62, 28.5), pt(65.2, 26), pt(70.2, 26), pt(73.9, 26), pt(76.7, 27.4), pt(78.6, 29.6),
-        pt(74.8, 33.4), pt(73.6, 32.1), pt(71.9, 31.1), pt(70.1, 31.1), pt(68.1, 31.1), pt(66.9, 32),
-        pt(66.9, 33.2), pt(66.9, 34.6), pt(68.3, 35.1), pt(71.2, 35.9), pt(75.6, 37), pt(78.8, 38.6),
-        pt(78.8, 43), pt(78.8, 47), pt(75.4, 49.9), pt(69.2, 49.9), pt(64.7, 49.9), pt(61.3, 48.3), pt(59, 45.7),
-        pt(63.2, 41.9), pt(64.7, 43.6), pt(66.7, 44.7), pt(69.2, 44.7), pt(71.6, 44.7), pt(73, 43.8), pt(73, 42.4),
-        pt(73, 41), pt(71.7, 40.4), pt(68, 39.6), pt(63.3, 38.5), pt(60, 36.7), pt(60, 32),
-    ]
-    draw.polygon(s_path, fill=color)
+    ring = Image.new("L", image.size, 0)
+    ring_draw = ImageDraw.Draw(ring)
+    outer = RADIUS + STROKE / 2
+    ring_draw.arc((*pt(54 - outer, 54 - outer), *pt(54 + outer, 54 + outer)), -90, 180, 255, round(STROKE * scale))
+    disc(ring_draw, (54, 54 - RADIUS), STROKE / 2, 255)
+    disc(ring_draw, (54 - RADIUS, 54), STROKE / 2, 255)
+
+    edge = outer + 1
+    box = tuple(round(v) for v in (*pt(54 - edge, 54 - edge), *pt(54 + edge, 54 + edge)))
+    colors = Image.new("RGB", image.size)
+    colors.paste(gradient((box[2] - box[0], box[3] - box[1]), RING_START, RING_END), box[:2])
+    image.paste(colors, (0, 0), ring)
+
+    draw = ImageDraw.Draw(image)
+    disc(draw, DOT, DOT_RADIUS, rgb(RING_START))
+    points = [pt(*p) for p in PLAY]
+    width = 2 * round(PLAY_STROKE * scale / 2)
+    draw.polygon(points, fill=WHITE)
+    for start, end in zip(points, points[1:] + points[:1]):
+        draw.line((start, end), fill=WHITE, width=width)
+    for point in PLAY:
+        disc(draw, point, width / 2 / scale - 0.1, WHITE)
 
 
 def create_icon() -> None:
-    icon = gradient((512, 512), VIOLET_START, VIOLET_END)
+    size = 512 * SUPERSAMPLE
+    icon = gradient((size, size), BG_START, BG_END)
+    draw_mark(icon, (size / 2, size / 2), size / 82)
+    icon.resize((512, 512), Image.LANCZOS).save(OUT / "animeschedule-icon-512.png", optimize=True)
 
-    glow = Image.new("RGBA", icon.size, (0, 0, 0, 0))
-    glow_draw = ImageDraw.Draw(glow)
-    glow_draw.ellipse((-120, -140, 450, 430), fill=(255, 255, 255, 90))
-    glow = glow.filter(ImageFilter.GaussianBlur(95))
-    icon = Image.alpha_composite(icon.convert("RGBA"), glow)
 
-    shadow = Image.new("RGBA", icon.size, (0, 0, 0, 0))
-    draw_monogram(ImageDraw.Draw(shadow), (263, 269), 5.2, "#40000000")
-    shadow = shadow.filter(ImageFilter.GaussianBlur(5))
-    icon = Image.alpha_composite(icon, shadow)
-    draw_monogram(ImageDraw.Draw(icon), (256, 256), 5.2)
-    icon.convert("RGB").save(OUT / "animeschedule-icon-512.png", optimize=True)
+def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
+    name = "NotoSans-Bold.ttf" if bold else "NotoSans-Regular.ttf"
+    return ImageFont.truetype(name, size=size)
 
 
 def create_feature_graphic() -> None:
-    image = gradient((1024, 500), (16, 12, 28), (58, 24, 92)).convert("RGBA")
-
-    glow = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    glow_draw = ImageDraw.Draw(glow)
-    glow_draw.ellipse((620, -270, 1210, 320), fill=(139, 92, 246, 95))
-    glow_draw.ellipse((-220, 280, 350, 700), fill=(139, 92, 246, 35))
-    image = Image.alpha_composite(image, glow.filter(ImageFilter.GaussianBlur(95)))
+    size = (1024 * SUPERSAMPLE, 500 * SUPERSAMPLE)
+    image = gradient(size, BG_START, BG_END)
+    draw_mark(image, (210 * SUPERSAMPLE, 250 * SUPERSAMPLE), 4.2 * SUPERSAMPLE)
+    image = image.resize((1024, 500), Image.LANCZOS)
 
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((94, 126, 342, 374), radius=60, fill="#5B21B6")
-    draw_monogram(draw, (218, 250), 3.2)
-
-    draw.text((404, 148), "AnimeSchedule", font=font(64, bold=True), fill="#FFFFFF")
-    draw.text(
-        (408, 240),
-        "Track anime airing schedules,\nall in one place.",
-        font=font(31),
-        fill="#DCD3F0",
-        spacing=10,
-    )
-    image.convert("RGB").save(OUT / "animeschedule-feature-1024x500.png", optimize=True)
+    draw.text((390, 172), "Anime Schedule", font=font(68, bold=True), fill=WHITE)
+    draw.text((394, 274), "Airing times, countdowns and your list.", font=font(29), fill="#C9C2EC")
+    image.save(OUT / "animeschedule-feature-1024x500.png", optimize=True)
 
 
 if __name__ == "__main__":
+    write_vectors()
     create_icon()
     create_feature_graphic()
