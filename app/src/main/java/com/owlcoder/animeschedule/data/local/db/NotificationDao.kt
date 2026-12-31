@@ -49,4 +49,10 @@ interface NotificationDao {
 
     @Query("SELECT id FROM notifications")
     suspend fun getAllIds(): List<Int>
+
+    @Query("SELECT id FROM notifications WHERE isRead = 0")
+    suspend fun getUnreadIds(): List<Int>
+
+    @Query("SELECT id FROM notifications WHERE animeId = :animeId AND isRead = 0")
+    suspend fun getUnreadIdsForAnime(animeId: Int): List<Int>
 }

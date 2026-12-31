@@ -1,0 +1,6 @@
+<resources>
+    <string name="changelog_51211_alerts_title">Obaveštenja se sama sklanjaju</string>
+    <string name="changelog_51211_alerts">Kada otvorite anime ili obaveštenje označite kao pročitano, ono nestaje i sa telefona.</string>
+    <string name="changelog_51211_icon_title">Nova ikonica</string>
+    <string name="changelog_51211_icon">Prsten odbrojavanja oko dugmeta za reprodukciju, na početnom ekranu, pri pokretanju i u obaveštenjima.</string>
+</resources>

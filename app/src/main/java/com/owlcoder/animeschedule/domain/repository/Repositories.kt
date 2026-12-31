@@ -114,6 +114,8 @@ interface NotificationRepository {
     }
     suspend fun markRead(ids: List<Int>) { ids.distinct().forEach { markRead(it) } }
     suspend fun markAllRead()
+    /** The user is looking at this anime, so its episode alerts are no longer news. */
+    suspend fun markAnimeRead(animeId: Int) {}
     suspend fun deleteRead(): Int
 }
 

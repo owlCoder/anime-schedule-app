@@ -1,0 +1,6 @@
+<resources>
+    <string name="changelog_51211_alerts_title">Alerts clear themselves</string>
+    <string name="changelog_51211_alerts">Opening an anime, or marking its alert as read, now also removes the notification from your phone.</string>
+    <string name="changelog_51211_icon_title">New icon</string>
+    <string name="changelog_51211_icon">A countdown ring around the play button, on the home screen, splash screen and notifications.</string>
+</resources>

@@ -23,7 +23,7 @@ class DetailViewModelTest {
     private fun vm(repo: Details): DetailViewModel {
         val auth = mockk<AuthRepository> { every { isLoggedIn } returns flowOf(false) }
         val sources = mockk<WatchSourceRepository> { every { getAll() } returns flowOf(emptyList()) }
-        return DetailViewModel(SavedStateHandle(mapOf("animeId" to 1)), repo, sources, auth, mockk(relaxed = true))
+        return DetailViewModel(SavedStateHandle(mapOf("animeId" to 1)), repo, sources, auth, mockk(relaxed = true), mockk(relaxed = true))
     }
     @Before fun before() { Dispatchers.setMain(StandardTestDispatcher()) }
     @After fun after() { Dispatchers.resetMain() }

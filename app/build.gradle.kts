@@ -19,14 +19,15 @@ val localProperties = Properties().apply {
 android {
     namespace = "com.owlcoder.animeschedule"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.owlcoder.animeschedule"
         minSdk = 31
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 47
-        versionName = "5.12.10"
+        versionCode = 48
+        versionName = "5.12.11"
 
         buildConfigField(
             "String",

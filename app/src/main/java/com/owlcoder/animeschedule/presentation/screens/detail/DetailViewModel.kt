@@ -13,6 +13,7 @@ import com.owlcoder.animeschedule.domain.model.WatchSource
 import com.owlcoder.animeschedule.domain.repository.AnimeDetailRepository
 import com.owlcoder.animeschedule.domain.repository.AuthRepository
 import com.owlcoder.animeschedule.domain.repository.MalRepository
+import com.owlcoder.animeschedule.domain.repository.NotificationRepository
 import com.owlcoder.animeschedule.domain.repository.WatchSourceRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -54,10 +55,15 @@ class DetailViewModel @Inject constructor(
     private val animeDetailRepository: AnimeDetailRepository,
     watchSourceRepository: WatchSourceRepository,
     authRepository: AuthRepository,
-    private val malRepository: MalRepository
+    private val malRepository: MalRepository,
+    notificationRepository: NotificationRepository,
 ) : ViewModel() {
 
     private val animeId: Int = checkNotNull(savedStateHandle["animeId"])
+
+    init {
+        viewModelScope.launch { notificationRepository.markAnimeRead(animeId) }
+    }
 
     sealed interface UpdateEvent {
         data object Success : UpdateEvent

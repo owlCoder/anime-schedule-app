@@ -26,7 +26,7 @@ class NotificationPoster @Inject constructor(@ApplicationContext private val con
             .setContentText(content)
             .setSubText(context.getString(R.string.notif_episode_label, row.episode))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setColor(android.graphics.Color.rgb(36, 121, 236))
+            .setColor(android.graphics.Color.rgb(255, 111, 97))
             // A reminder is delivered now; its history row can be much older.
             .setWhen(System.currentTimeMillis())
             .setShowWhen(true)

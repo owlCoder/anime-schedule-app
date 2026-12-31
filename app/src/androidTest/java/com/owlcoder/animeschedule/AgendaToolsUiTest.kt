@@ -387,7 +387,13 @@ class AgendaToolsUiTest {
             override suspend fun update(source: WatchSource) = Unit
             override suspend fun delete(source: WatchSource) = Unit
         }
-        val vm = DetailViewModel(SavedStateHandle(mapOf("animeId" to 1)), repo, sources, auth, mal).also { models.put("detail", it) }
+        val vm = DetailViewModel(SavedStateHandle(mapOf("animeId" to 1)), repo, sources, auth, mal, object : NotificationRepository {
+            override fun getAll() = kotlinx.coroutines.flow.flowOf(emptyList<com.owlcoder.animeschedule.domain.model.AppNotification>())
+            override fun getUnreadCount() = kotlinx.coroutines.flow.flowOf(0)
+            override suspend fun markRead(id: Int) = Unit
+            override suspend fun markAllRead() = Unit
+            override suspend fun deleteRead() = 0
+        }).also { models.put("detail", it) }
         val authVm = AuthViewModel(auth, mal).also { models.put("auth", it) }
         show { AnimeDetailScreen({}, {}, {}, viewModel = vm, authViewModel = authVm) }
         compose.waitUntil(5000) { vm.uiState.value.detail != null }
