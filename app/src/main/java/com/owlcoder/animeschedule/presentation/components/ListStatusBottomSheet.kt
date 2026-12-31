@@ -80,7 +80,9 @@ fun ListStatusEditor(
         focus.clearFocus(force = true); keyboard?.hide(); onDismiss()
     }
 
-    fun clamp(value: Int) = value.coerceIn(0, total ?: 99999)
+    // A stored count can be ahead of an outdated total; saving must not lower it.
+    val ceiling = total?.let { maxOf(it, initialEntry?.episodesWatched ?: 0) } ?: 99999
+    fun clamp(value: Int) = value.coerceIn(0, ceiling)
     var status by remember(animeId) {
         mutableStateOf(
             initialEntry?.status ?: WatchStatus.PLAN_TO_WATCH
@@ -212,7 +214,7 @@ fun ListStatusEditor(
                                             ) {
                                                 status = choice
                                                 if (choice == WatchStatus.COMPLETED && total != null) {
-                                                    episodes = total; input = total.toString()
+                                                    episodes = maxOf(total, episodes); input = episodes.toString()
                                                 }
                                                 statusExpanded = false
                                             },
@@ -342,7 +344,7 @@ fun ListStatusEditor(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         AppButton("−10", { setEpisodes(episodes - 10) }, Modifier.weight(1f), variant = AppButtonVariant.Plain, enabled = episodes > 0, icon = Icons.Default.FastRewind)
                         if (total != null) AppButton(stringResource(R.string.editor_finish_all), {
-                            setEpisodes(total); status = WatchStatus.COMPLETED
+                            setEpisodes(maxOf(total, episodes)); status = WatchStatus.COMPLETED
                         }, Modifier.weight(1.6f), variant = AppButtonVariant.Plain, icon = Icons.Default.DoneAll)
                         AppButton("+10", { setEpisodes(episodes + 10) }, Modifier.weight(1f), variant = AppButtonVariant.Plain, enabled = total == null || episodes < total, icon = Icons.Default.FastForward)
                     }

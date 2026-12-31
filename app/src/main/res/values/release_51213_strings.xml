@@ -5,4 +5,13 @@
     <string name="watch_load_error">Could not open this page</string>
     <string name="watch_load_error_message">Check your connection or try reloading the source.</string>
     <string name="watch_reload">Reload page</string>
+    <string name="profile_library_summary">%1$s · %2$s · ~%3$d h watched</string>
+    <plurals name="profile_anime_count">
+        <item quantity="one">%1$d anime</item>
+        <item quantity="other">%1$d anime</item>
+    </plurals>
+    <plurals name="profile_episode_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
 </resources>

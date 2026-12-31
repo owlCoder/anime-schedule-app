@@ -199,7 +199,7 @@ fun SettingsScreen(
             if (search.isBlank() || "MyAnimeList ${uiState.username} ${accountSection}".contains(search, true)) item("account") {
                 SettingsSection(stringResource(R.string.settings_section_account)) {
                     SettingsGroup {
-                        AccountRow(uiState.isLoggedIn, uiState.username, uiState.avatarUrl, loginState is LoginState.InProgress) {
+                        AccountRow(uiState.isLoggedIn, uiState.username, uiState.avatarUrl, loginState is LoginState.InProgress, uiState.profileStats) {
                             if (uiState.isLoggedIn) {
                                 if (sync.state.pendingCount > 0) activeSheet = SettingsSheet.Logout else authViewModel.logout()
                             } else authViewModel.launchMalLogin(context)
@@ -295,6 +295,7 @@ private fun AccountRow(
     username: String,
     avatarUrl: String,
     isLoggingIn: Boolean,
+    stats: ProfileStats,
     onClick: () -> Unit,
 ) {
     Row(
@@ -350,6 +351,17 @@ private fun AccountRow(
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (isLoggedIn && stats.entryCount > 0) Text(
+                text = stringResource(
+                    R.string.profile_library_summary,
+                    pluralStringResource(R.plurals.profile_anime_count, stats.entryCount, stats.entryCount),
+                    pluralStringResource(R.plurals.profile_episode_count, stats.episodesWatched, stats.episodesWatched),
+                    stats.hoursWatched,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("profile-summary"),
             )
         }
 

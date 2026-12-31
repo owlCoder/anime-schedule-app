@@ -247,7 +247,7 @@ private fun ScheduleScreenContent(
                     if (episode != null && entry != null && total != null && entry.episodesWatched + 1 >= total) {
                         editingEpisode = episode.copy(
                             malListEntry = entry.copy(
-                                episodesWatched = total,
+                                episodesWatched = maxOf(total, entry.episodesWatched),
                                 status = com.owlcoder.animeschedule.domain.model.WatchStatus.COMPLETED,
                             ),
                         )

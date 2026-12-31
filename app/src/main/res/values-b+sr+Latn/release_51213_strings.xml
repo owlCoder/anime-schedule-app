@@ -5,4 +5,15 @@
     <string name="watch_load_error">Stranica nije otvorena</string>
     <string name="watch_load_error_message">Proveri vezu ili ponovo učitaj izvor.</string>
     <string name="watch_reload">Ponovo učitaj stranicu</string>
+    <string name="profile_library_summary">%1$s · %2$s · ~%3$d h gledanja</string>
+    <plurals name="profile_anime_count">
+        <item quantity="one">%1$d anime</item>
+        <item quantity="few">%1$d animea</item>
+        <item quantity="other">%1$d animea</item>
+    </plurals>
+    <plurals name="profile_episode_count">
+        <item quantity="one">%1$d epizoda</item>
+        <item quantity="few">%1$d epizode</item>
+        <item quantity="other">%1$d epizoda</item>
+    </plurals>
 </resources>

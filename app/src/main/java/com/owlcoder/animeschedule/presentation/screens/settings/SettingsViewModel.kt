@@ -1,5 +1,9 @@
 package com.owlcoder.animeschedule.presentation.screens.settings
 
+import kotlinx.coroutines.flow.flowOf
+import com.owlcoder.animeschedule.domain.model.minutesFor
+import com.owlcoder.animeschedule.domain.model.WatchTools
+import com.owlcoder.animeschedule.data.local.datastore.WatchToolsStore
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -23,8 +27,6 @@ import com.owlcoder.animeschedule.domain.repository.MalRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-private const val AVG_EPISODE_MINUTES = 24
 
 data class ProfileStats(
     val entryCount: Int = 0,
@@ -55,6 +57,7 @@ class SettingsViewModel @Inject constructor(
     private val cacheMaintenance: CacheMaintenance,
     val personalBackupStore: PersonalBackupStore,
     private val preferencesStore: UserPreferencesDataStore,
+    toolsStore: WatchToolsStore? = null,
 ) : ViewModel() {
 
     private val _cacheSizeBytes = MutableStateFlow(0L)
@@ -74,8 +77,8 @@ class SettingsViewModel @Inject constructor(
         authRepository.isLoggedIn,
         authRepository.username,
         authRepository.avatarUrl,
-        malRepository.getUserList(),
-    ) { preferences, loggedIn, username, avatarUrl, entries ->
+        combine(malRepository.getUserList(), toolsStore?.data ?: flowOf(WatchTools()), ::Pair),
+    ) { preferences, loggedIn, username, avatarUrl, (entries, tools) ->
         val episodesWatched = entries.sumOf { it.episodesWatched }
         SettingsUiState(
             timezoneId = preferences.timezoneId,
@@ -92,7 +95,7 @@ class SettingsViewModel @Inject constructor(
             profileStats = ProfileStats(
                 entryCount = entries.size,
                 episodesWatched = episodesWatched,
-                hoursWatched = episodesWatched * AVG_EPISODE_MINUTES / 60,
+                hoursWatched = (entries.sumOf { it.episodesWatched.toLong() * tools.minutesFor(it.animeId) } / 60).toInt(),
             ),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())

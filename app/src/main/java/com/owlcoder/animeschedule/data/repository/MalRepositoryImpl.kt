@@ -148,7 +148,7 @@ class MalRepositoryImpl @Inject constructor(
         if (!prefsDataStore.userPreferencesFlow.first().malLoggedIn) return@withLock AppResult.Error(AppError.Unauthorized)
         val before = malListEntryDao.getByAnimeId(receipt.malId) ?: return@withLock AppResult.Error(AppError.NoCache)
         if (before.status != WatchStatus.WATCHING.malValue) return@withLock AppResult.Error(AppError.NoCache)
-        val next = (before.numEpisodesWatched + 1).let { n -> before.totalEpisodes?.takeIf { it > 0 }?.let { minOf(n, it) } ?: n }
+        val next = nextEpisode(before.numEpisodesWatched, before.totalEpisodes)
         transaction {
             if (next != before.numEpisodesWatched) queueUpdate(receipt.malId, MalListUpdate(episodesWatched = next), schedule = false)
             actions.consumeProgress(notificationId)
@@ -159,6 +159,13 @@ class MalRepositoryImpl @Inject constructor(
         workScheduler.scheduleFlushPendingUpdates()
         AppResult.Success(Unit)
     }
+
+    /**
+     * One more episode. MAL rejects progress beyond the episode count, so it stops at the known
+     * total, but a count that is already past an outdated total is kept rather than lowered.
+     */
+    private fun nextEpisode(watched: Int, total: Int?): Int =
+        total?.takeIf { it > 0 }?.let { maxOf(watched, minOf(watched + 1, it)) } ?: (watched + 1)
 
     private suspend fun recordActivity(animeId: Int, before: MalListEntryEntity?) {
         if (watchToolsStore == null) return
@@ -175,9 +182,7 @@ class MalRepositoryImpl @Inject constructor(
 
     override suspend fun incrementEpisode(animeId: Int): AppResult<Unit> = session.mutex.withLock {
         val existing = malListEntryDao.getByAnimeId(animeId) ?: return@withLock AppResult.Error(AppError.NoCache)
-        // MAL rejects progress beyond the episode count, so stop at the known total.
-        val total = existing.totalEpisodes?.takeIf { it > 0 }
-        val newEpisodes = (existing.numEpisodesWatched + 1).let { next -> total?.let { minOf(next, it) } ?: next }
+        val newEpisodes = nextEpisode(existing.numEpisodesWatched, existing.totalEpisodes)
         updateLocked(animeId, MalListUpdate(episodesWatched = newEpisodes))
     }
 

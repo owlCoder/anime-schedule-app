@@ -1,5 +1,6 @@
 package com.owlcoder.animeschedule
 
+import com.owlcoder.animeschedule.core.time.currentDateFlow
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -126,9 +127,11 @@ class MainActivity : AppCompatActivity() {
             val scope = rememberCoroutineScope()
             val syncState by syncViewModel.state.collectAsStateWithLifecycle()
             val watchTools by watchToolsStore.data.collectAsStateWithLifecycle(initialValue = com.owlcoder.animeschedule.domain.model.WatchTools())
+            val today by remember(prefs.effectiveZoneId) { currentDateFlow(prefs.effectiveZoneId) }
+                .collectAsStateWithLifecycle(initialValue = java.time.LocalDate.now(prefs.effectiveZoneId))
             val toolsActions = com.owlcoder.animeschedule.presentation.components.WatchToolsActions(
                 data = watchTools,
-                today = java.time.LocalDate.now(prefs.effectiveZoneId),
+                today = today,
                 toggleFavorite = { id -> scope.launch { watchToolsStore.toggleFavorite(id) } },
                 setNotificationMuted = { id, title, muted -> scope.launch { watchToolsStore.setNotificationMuted(id, title, muted) } },
                 setNote = { id, note -> scope.launch { watchToolsStore.setNote(id, note) } },

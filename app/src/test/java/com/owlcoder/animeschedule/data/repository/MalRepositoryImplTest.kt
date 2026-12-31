@@ -175,6 +175,18 @@ class MalRepositoryImplTest {
     // --- updateListEntry ---
 
     @Test
+    fun `an extra episode never lowers a count that is past an outdated total`() = runTest {
+        listDao.rows[10] = entity(10, episodes = 14).copy(totalEpisodes = 12)
+        var sent: Int? = null
+        api.onUpdateListStatus = { sent = 14; MalListStatus(status = "watching", numEpisodesWatched = 14, score = 0) }
+
+        repository.incrementEpisode(10)
+
+        assertEquals(14, listDao.rows[10]!!.numEpisodesWatched)
+        assertEquals(14, sent)
+    }
+
+    @Test
     fun `update of existing entry mirrors the PATCH response locally`() = runTest {
         listDao.rows[10] = entity(10, episodes = 3)
         api.onUpdateListStatus = { MalListStatus(status = "completed", numEpisodesWatched = 12, score = 9) }

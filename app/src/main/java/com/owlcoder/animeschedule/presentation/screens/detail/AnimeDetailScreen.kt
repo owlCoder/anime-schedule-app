@@ -168,7 +168,7 @@ fun AnimeDetailScreen(
                     val total = detail?.episodes
                     if (entry != null && total != null && entry.episodesWatched + 1 >= total) {
                         finaleOverrideEntry = entry.copy(
-                            episodesWatched = total,
+                            episodesWatched = maxOf(total, entry.episodesWatched),
                             status = WatchStatus.COMPLETED,
                         )
                         showStatusSheet = true
