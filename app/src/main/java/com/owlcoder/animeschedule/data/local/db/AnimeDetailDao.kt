@@ -47,10 +47,10 @@ interface AnimeDetailDao {
         "DELETE FROM anime_details " +
             "WHERE cachedAtEpochSeconds < :cutoff " +
             "AND NOT EXISTS (" +
-            "SELECT 1 FROM mal_list_entries WHERE mal_list_entries.animeId = anime_details.animeId" +
+            "SELECT 1 FROM mal_list_entries WHERE mal_list_entries.animeId = anime_details.malId" +
             ") " +
             "AND NOT EXISTS (" +
-            "SELECT 1 FROM pending_list_updates WHERE pending_list_updates.animeId = anime_details.animeId" +
+            "SELECT 1 FROM pending_list_updates WHERE pending_list_updates.animeId = anime_details.malId" +
             ")"
     )
     suspend fun deleteStaleUnreferenced(cutoff: Long)

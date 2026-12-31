@@ -90,6 +90,9 @@ fun AnimeNavHost(
                 },
                 onInitialLoadChange = onScheduleInitialLoadChange,
                 viewModel = scheduleViewModel,
+                onTrackedAnimeClick = { animeId ->
+                    navController.openDetail(animeId, isMalId = true)
+                },
                 onShortcut = { shortcut ->
                     navController.navigate(Screen.MyList.route) {
                         popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -116,7 +119,7 @@ fun AnimeNavHost(
                 initialTool = shortcut,
                 onToolOpened = { entry.savedStateHandle.set<ToolShortcut?>("tool-shortcut", null) },
                 onAnimeClick = { animeId ->
-                    navController.openDetail(animeId)
+                    navController.openDetail(animeId, isMalId = true)
                 },
             )
         }
@@ -125,7 +128,10 @@ fun AnimeNavHost(
         }
         composable(
             route = Detail.ROUTE,
-            arguments = listOf(navArgument("animeId") { type = NavType.IntType }),
+            arguments = listOf(
+                navArgument("animeId") { type = NavType.IntType },
+                navArgument("isMalId") { type = NavType.BoolType; defaultValue = false },
+            ),
             enterTransition = { pushEnter },
             exitTransition = { pushExit },
             popEnterTransition = { popEnter },
@@ -164,9 +170,10 @@ fun AnimeNavHost(
 private fun NavHostController.openDetail(
     animeId: Int,
     replaceTransientStack: Boolean = false,
+    isMalId: Boolean = false,
 ) {
     if (replaceTransientStack) popToTopLevelDestination()
-    navigate(Detail.createRoute(animeId)) {
+    navigate(Detail.createRoute(animeId, isMalId)) {
         launchSingleTop = true
     }
 }

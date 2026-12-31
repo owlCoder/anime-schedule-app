@@ -1,5 +1,8 @@
 package com.owlcoder.animeschedule.data.repository
 
+import com.owlcoder.animeschedule.data.mapper.toPlaceholderDetail
+import com.owlcoder.animeschedule.data.local.db.AiringEpisodeDao
+import com.owlcoder.animeschedule.data.api.mal.MalApiService
 import android.util.Log
 import com.owlcoder.animeschedule.core.result.AppError
 import com.owlcoder.animeschedule.core.result.AppResult
@@ -38,6 +41,8 @@ private const val TAG = "AnimeDetailRepository"
 class AnimeDetailRepositoryImpl @Inject constructor(
     private val animeDetailDao: AnimeDetailDao,
     private val malListEntryDao: MalListEntryDao,
+    private val airingEpisodeDao: AiringEpisodeDao,
+    private val malApiService: MalApiService,
     private val aniListDataSource: AniListRemoteDataSource,
     private val alternativeDataSource: AlternativeAnimeDataSource,
     private val providerOrchestrator: ProviderOrchestrator,
@@ -45,21 +50,29 @@ class AnimeDetailRepositoryImpl @Inject constructor(
 ) : AnimeDetailRepository {
 
     /**
-     * Emits the cached detail row and keeps following it. A missing row is fetched before the
-     * first emission; a stale row is shown immediately and refreshed in the background, so the
-     * screen never waits on the network while usable data is already on disk.
+     * Emits what the device already has and keeps following it. A missing row is fetched before the
+     * first emission, except for a title on the user's list, which is shown from the list entry at
+     * once. A stale or incomplete row is shown immediately and refreshed in the background.
      */
-    override fun getAnimeDetail(animeId: Int): Flow<AppResult<AnimeDetail>> = channelFlow {
-        val cached = findCached(animeId)
+    override fun getAnimeDetail(animeId: Int, isMalId: Boolean): Flow<AppResult<AnimeDetail>> = channelFlow {
+        val cached = findCached(animeId, isMalId)
+        val tracked = if (cached == null && isMalId) malListEntryDao.getByAnimeId(animeId) else null
+        if (tracked != null) send(AppResult.Success(tracked.toPlaceholderDetail()))
         when {
-            cached == null -> refreshDetail(animeId, null)
-            cached.isStale() -> launch { refreshDetail(animeId, cached) }
+            cached == null -> refreshDetail(animeId, isMalId, null)
+            cached.isStale() || cached.isIncomplete() -> launch { refreshDetail(animeId, isMalId, cached) }
         }
 
-        // The row may be stored under the AniList id or the MAL id the caller navigated with.
-        val resolved = findCached(animeId)
+        val resolved = findCached(animeId, isMalId)
         if (resolved == null) {
-            send(offlineCatalogDataSource.getDetail(animeId))
+            if (tracked != null) {
+                malListEntryDao.observeByMalId(animeId).collect { entry ->
+                    send(AppResult.Success((entry ?: tracked).toPlaceholderDetail(listed = entry != null)))
+                }
+            } else {
+                // The offline catalog is keyed by catalog id, so it cannot answer for a MAL id.
+                send(if (isMalId) AppResult.Error(AppError.NoCache) else offlineCatalogDataSource.getDetail(animeId))
+            }
             return@channelFlow
         }
 
@@ -86,17 +99,21 @@ class AnimeDetailRepositoryImpl @Inject constructor(
             is AppResult.Error -> AppResult.Error(result.error)
         }
 
-    private suspend fun findCached(animeId: Int): AnimeDetailEntity? =
-        animeDetailDao.getByIdOnce(animeId) ?: animeDetailDao.getByMalId(animeId)
+    private suspend fun findCached(animeId: Int, isMalId: Boolean): AnimeDetailEntity? =
+        if (isMalId) animeDetailDao.getByMalId(animeId) else animeDetailDao.getByIdOnce(animeId)
 
     private fun AnimeDetailEntity.isStale(): Boolean =
         Instant.now().epochSecond - cachedAtEpochSeconds > DETAIL_CACHE_TTL_SECONDS
 
+    /** Rows saved from a search or season list carry no studios, cast or relations. */
+    private fun AnimeDetailEntity.isIncomplete(): Boolean =
+        studiosJson == null && charactersJson == null && relationsJson == null
+
     /** Best-effort refresh: a failure leaves whatever is cached untouched. */
-    private suspend fun refreshDetail(animeId: Int, cached: AnimeDetailEntity?) {
+    private suspend fun refreshDetail(animeId: Int, isMalId: Boolean, cached: AnimeDetailEntity?) {
         try {
-            val fresh = fetchDetail(animeId, cached) ?: return
-            animeDetailDao.upsert(fresh)
+            val fresh = fetchDetail(animeId, isMalId, cached) ?: return
+            animeDetailDao.upsert(fresh.keeping(cached))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -104,37 +121,62 @@ class AnimeDetailRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun fetchDetail(animeId: Int, cached: AnimeDetailEntity?): AnimeDetailEntity? {
+    /** A backup source knows less than the main one and must not erase what is already stored. */
+    private fun AnimeDetailEntity.keeping(old: AnimeDetailEntity?): AnimeDetailEntity = if (old == null) this else copy(
+        malId = malId ?: old.malId,
+        titleRomaji = titleRomaji ?: old.titleRomaji,
+        titleEnglish = titleEnglish ?: old.titleEnglish,
+        titleNative = titleNative ?: old.titleNative,
+        coverImageUrl = coverImageUrl ?: old.coverImageUrl,
+        coverColor = coverColor ?: old.coverColor,
+        bannerImageUrl = bannerImageUrl ?: old.bannerImageUrl,
+        description = description ?: old.description,
+        genres = genres.ifEmpty { old.genres },
+        averageScore = averageScore ?: old.averageScore,
+        meanScore = meanScore ?: old.meanScore,
+        episodes = episodes ?: old.episodes,
+        duration = duration ?: old.duration,
+        season = season ?: old.season,
+        seasonYear = seasonYear ?: old.seasonYear,
+        studiosJson = studiosJson ?: old.studiosJson,
+        charactersJson = charactersJson ?: old.charactersJson,
+        relationsJson = relationsJson ?: old.relationsJson,
+        trailerSite = trailerSite ?: old.trailerSite,
+        trailerId = trailerId ?: old.trailerId,
+    )
+
+    private suspend fun fetchDetail(animeId: Int, isMalId: Boolean, cached: AnimeDetailEntity?): AnimeDetailEntity? {
         val nowEpoch = Instant.now().epochSecond
-        val storedId = cached?.animeId ?: animeId
-        // With no cached row the caller's id may be either an AniList id or a MAL id.
-        val malId = cached?.malId ?: animeId.takeIf { cached == null && it > 0 }
+        // Unknown until the first answer when all we have is a MyAnimeList id.
+        val storedId = cached?.animeId ?: animeId.takeUnless { isMalId }
+        val malId = if (isMalId) animeId else cached?.malId ?: airingEpisodeDao.malIdFor(animeId)
 
         val result = providerOrchestrator.firstSuccessful(
             operation = ProviderOperation.DETAIL,
-            calls = listOf(
-                ProviderCall("AniList") {
-                    fetchFromAniList(storedId, malId, nowEpoch, canonicalMissing = cached == null)
-                },
+            calls = listOfNotNull(
+                ProviderCall("AniList") { fetchFromAniList(storedId, malId, nowEpoch) },
                 ProviderCall("AnimeSchedule") {
-                    val item = alternativeDataSource.getByAniListId(storedId)
+                    val item = storedId?.let { alternativeDataSource.getByAniListId(it) }
                         ?: malId?.let { alternativeDataSource.getByMalId(it) }
                         ?: throw ProviderCallException("AnimeSchedule", message = "anime not found", notFound = true)
                     item.toDetailEntity(cached?.animeId ?: item.toInternalId(), nowEpoch)
+                },
+                malId?.let { id ->
+                    ProviderCall("MyAnimeList") {
+                        // Negative ids mark rows AniList cannot resolve, like the other backup sources.
+                        malApiService.getAnimeDetail(id).toDetailEntity(cached?.animeId ?: -id, nowEpoch)
+                    }
                 }
             )
         )
-        return (result as? ProviderResult.Success)?.value
+        val entity = (result as? ProviderResult.Success)?.value ?: return null
+        return if (isMalId) entity.copy(malId = animeId) else entity
     }
 
-    private suspend fun fetchFromAniList(
-        storedId: Int,
-        malId: Int?,
-        nowEpoch: Long,
-        canonicalMissing: Boolean
-    ): AnimeDetailEntity {
+    /** [storedId] is null when the title is known only by its MyAnimeList id. */
+    private suspend fun fetchFromAniList(storedId: Int?, malId: Int?, nowEpoch: Long): AnimeDetailEntity {
         // Kitsu/AnimeSchedule records use negative internal ids that AniList cannot resolve.
-        val byId = if (storedId > 0) aniListDataSource.getAnimeDetail(storedId) else null
+        val byId = storedId?.takeIf { it > 0 }?.let { aniListDataSource.getAnimeDetail(it) }
         // Only a definitive "not found" justifies a second lookup; after a network failure it
         // would just fail again.
         val notFound = byId == null || (byId is AppResult.Error && byId.error == AppError.NoCache)
@@ -143,14 +185,10 @@ class AnimeDetailRepositoryImpl @Inject constructor(
             notFound && malId != null ->
                 aniListDataSource.getAnimeDetailByMalId(malId).requireProviderData("AniList")
             byId != null -> byId.requireProviderData("AniList")
-            else -> throw ProviderCallException("AniList", message = "no AniList or MAL id")
+            else -> throw ProviderCallException("AniList", message = "no AniList or MAL id", notFound = true)
         }
         val entity = media.toEntity(nowEpoch)
-        return if (canonicalMissing) {
-            entity.copy(malId = media.idMal ?: malId)
-        } else {
-            // Keep the primary key the caller already navigates with.
-            entity.copy(animeId = storedId, malId = malId ?: media.idMal)
-        }
+        // Keep the primary key the caller already navigates with.
+        return entity.copy(animeId = storedId ?: entity.animeId, malId = media.idMal ?: malId)
     }
 }

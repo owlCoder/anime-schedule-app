@@ -29,7 +29,8 @@ interface ScheduleRepository {
 }
 
 interface AnimeDetailRepository {
-    fun getAnimeDetail(animeId: Int): Flow<AppResult<AnimeDetail>>
+    /** [isMalId] says which catalog [animeId] belongs to: My List knows titles by their MyAnimeList id. */
+    fun getAnimeDetail(animeId: Int, isMalId: Boolean = false): Flow<AppResult<AnimeDetail>>
     suspend fun getCharacterDetail(characterId: Int): AppResult<CharacterDetail>
 }
 

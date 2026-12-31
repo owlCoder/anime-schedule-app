@@ -31,7 +31,24 @@ data class MalAnimeNode(
     val mean: Double? = null,
     val status: String? = null,
     @SerialName("num_episodes") val numEpisodes: Int? = null,
-    @SerialName("my_list_status") val myListStatus: MalListStatus? = null
+    @SerialName("my_list_status") val myListStatus: MalListStatus? = null,
+    @SerialName("alternative_titles") val alternativeTitles: MalAlternativeTitles? = null,
+    val synopsis: String? = null,
+    val genres: List<MalNamedItem> = emptyList(),
+    /** Seconds. */
+    @SerialName("average_episode_duration") val averageEpisodeDuration: Int? = null
+)
+
+@Serializable
+data class MalAlternativeTitles(
+    val en: String? = null,
+    val ja: String? = null
+)
+
+@Serializable
+data class MalNamedItem(
+    val id: Int,
+    val name: String
 )
 
 @Serializable

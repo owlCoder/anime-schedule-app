@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 
@@ -56,13 +57,18 @@ class DetailViewModel @Inject constructor(
     watchSourceRepository: WatchSourceRepository,
     authRepository: AuthRepository,
     private val malRepository: MalRepository,
-    notificationRepository: NotificationRepository,
+    private val notificationRepository: NotificationRepository,
 ) : ViewModel() {
 
     private val animeId: Int = checkNotNull(savedStateHandle["animeId"])
 
+    private val isMalId: Boolean = savedStateHandle["isMalId"] ?: false
+
+    /** Alerts are stored under the catalog id, which a MyAnimeList id learns once details load. */
+    private var alertsRead = !isMalId
+
     init {
-        viewModelScope.launch { notificationRepository.markAnimeRead(animeId) }
+        if (!isMalId) viewModelScope.launch { notificationRepository.markAnimeRead(animeId) }
     }
 
     sealed interface UpdateEvent {
@@ -80,7 +86,14 @@ class DetailViewModel @Inject constructor(
     private val reloadSignal = MutableStateFlow(0)
 
     val uiState: StateFlow<DetailUiState> = reloadSignal
-        .flatMapLatest { animeDetailRepository.getAnimeDetail(animeId) }
+        .flatMapLatest { animeDetailRepository.getAnimeDetail(animeId, isMalId) }
+        .onEach { result ->
+            val catalogId = (result as? AppResult.Success)?.data?.animeId ?: return@onEach
+            if (!alertsRead && catalogId > 0) {
+                alertsRead = true
+                notificationRepository.markAnimeRead(catalogId)
+            }
+        }
         .map { result ->
             when (result) {
                 is AppResult.Success -> DetailUiState(detail = result.data, isLoading = false)

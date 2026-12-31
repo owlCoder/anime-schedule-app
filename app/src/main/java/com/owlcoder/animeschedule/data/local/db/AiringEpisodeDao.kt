@@ -17,6 +17,9 @@ interface AiringEpisodeDao {
     @Query("DELETE FROM airing_episodes WHERE airingAtEpochSeconds >= :from AND airingAtEpochSeconds <= :to")
     suspend fun deleteInRange(from: Long, to: Long)
 
+    @Query("SELECT malId FROM airing_episodes WHERE animeId = :animeId AND malId IS NOT NULL LIMIT 1")
+    suspend fun malIdFor(animeId: Int): Int?
+
     /** A fetched range is complete, so broadcasts that are no longer in it were cancelled or moved. */
     @Transaction
     suspend fun replaceRange(from: Long, to: Long, episodes: List<AiringEpisodeEntity>) {

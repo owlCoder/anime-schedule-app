@@ -7,8 +7,8 @@ sealed class Screen(val route: String) {
     data object Settings : Screen("settings")
     data class Detail(val animeId: Int = 0) : Screen("detail/{animeId}") {
         companion object {
-            const val ROUTE = "detail/{animeId}"
-            fun createRoute(animeId: Int) = "detail/$animeId"
+            const val ROUTE = "detail/{animeId}?isMalId={isMalId}"
+            fun createRoute(animeId: Int, isMalId: Boolean = false) = "detail/$animeId?isMalId=$isMalId"
         }
     }
     data class Watch(val url: String = "") : Screen("watch/{url}") {

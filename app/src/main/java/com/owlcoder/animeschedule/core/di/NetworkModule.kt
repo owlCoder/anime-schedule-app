@@ -43,7 +43,7 @@ object NetworkModule {
             // Bounds the whole exchange (DNS, connect, TLS, body) so a stalled provider can
             // never hold a request open indefinitely.
             .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .addInterceptor(AuthInterceptor { secureTokenStore.getMalAccessToken() })
+            .addInterceptor(AuthInterceptor({ secureTokenStore.getMalAccessToken() }, BuildConfig.MAL_CLIENT_ID))
             .addInterceptor(
                 HttpLoggingInterceptor { msg -> Log.d("OkHttp", msg) }.apply {
                     // Never log bodies: the OAuth token endpoint returns access/refresh tokens.

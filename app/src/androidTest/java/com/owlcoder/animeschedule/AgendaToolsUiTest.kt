@@ -374,7 +374,7 @@ class AgendaToolsUiTest {
     @Test fun detailHeaderAndToolsRemainReadableInLightTheme() {
         var characterRequests = 0
         val repo = object : AnimeDetailRepository {
-            override fun getAnimeDetail(animeId: Int) = flowOf(AppResult.Success(detail))
+            override fun getAnimeDetail(animeId: Int, isMalId: Boolean) = flowOf(AppResult.Success(detail))
             override suspend fun getCharacterDetail(characterId: Int): AppResult<CharacterDetail> {
                 characterRequests++
                 return if (characterRequests == 1) AppResult.Error(AppError.NoCache)

@@ -17,7 +17,7 @@ class DetailViewModelTest {
     private class Details : AnimeDetailRepository {
         var calls = 0
         var character: suspend (Int) -> AppResult<CharacterDetail> = { AppResult.Success(value(it)) }
-        override fun getAnimeDetail(animeId: Int) = flowOf<AppResult<AnimeDetail>>(AppResult.Error(AppError.NoCache))
+        override fun getAnimeDetail(animeId: Int, isMalId: Boolean) = flowOf<AppResult<AnimeDetail>>(AppResult.Error(AppError.NoCache))
         override suspend fun getCharacterDetail(characterId: Int): AppResult<CharacterDetail> { calls++; return character(characterId) }
     }
     private fun vm(repo: Details): DetailViewModel {

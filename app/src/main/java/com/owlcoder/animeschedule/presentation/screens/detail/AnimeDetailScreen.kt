@@ -542,6 +542,12 @@ private fun DetailActions(
                 variant = AppButtonVariant.Primary,
             )
         }
+        detail.malListEntry == null && detail.malId == null -> Text(
+            text = stringResource(R.string.detail_tracking_unavailable),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().testTag("detail-tracking-unavailable"),
+        )
         detail.malListEntry == null -> AppButton(
             label = stringResource(R.string.detail_add_to_list),
             onClick = onAdd,

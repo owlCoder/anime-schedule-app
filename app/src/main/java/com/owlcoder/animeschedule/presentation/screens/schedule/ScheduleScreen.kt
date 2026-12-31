@@ -160,6 +160,8 @@ fun ScheduleScreen(
     onInitialLoadChange: (Boolean) -> Unit = {},
     viewModel: ScheduleViewModel = hiltViewModel(),
     onShortcut: (com.owlcoder.animeschedule.domain.model.ToolShortcut) -> Unit = {},
+    /** Titles taken from the user's list are known by their MyAnimeList id. */
+    onTrackedAnimeClick: (Int) -> Unit = onAnimeClick,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalScheduleZone provides uiState.zoneId) {
@@ -169,6 +171,7 @@ fun ScheduleScreen(
             onAnimeClick = onAnimeClick,
             onInitialLoadChange = onInitialLoadChange,
             onShortcut = onShortcut,
+            onTrackedAnimeClick = onTrackedAnimeClick,
         )
     }
 }
@@ -181,6 +184,7 @@ private fun ScheduleScreenContent(
     onAnimeClick: (Int) -> Unit,
     onInitialLoadChange: (Boolean) -> Unit,
     onShortcut: (com.owlcoder.animeschedule.domain.model.ToolShortcut) -> Unit,
+    onTrackedAnimeClick: (Int) -> Unit,
 ) {
     val openOverlay by viewModel.openOverlay.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -277,7 +281,7 @@ private fun ScheduleScreenContent(
                     scheduleError = scheduleErrorMsg,
                     onRetry = refreshSelectedWeek,
                     onCardClick = { onAnimeClick(it.animeId) },
-                    onRecentAnimeClick = onAnimeClick,
+                    onRecentAnimeClick = onTrackedAnimeClick,
                     onIncrementEpisode = { episode ->
                         episode.malId?.let { malId ->
                             lastIncrementedEpisode = episode

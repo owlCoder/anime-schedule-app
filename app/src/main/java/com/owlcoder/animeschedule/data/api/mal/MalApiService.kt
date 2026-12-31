@@ -14,7 +14,7 @@ import com.owlcoder.animeschedule.data.api.mal.dto.MalListStatus
 import com.owlcoder.animeschedule.data.api.mal.dto.MalUserResponse
 
 private const val LIST_FIELDS = "id,title,main_picture,num_episodes,my_list_status"
-private const val DETAIL_FIELDS = "id,title,main_picture,alternative_titles,start_date,media_type,mean,status,num_episodes,synopsis,genres,my_list_status"
+private const val DETAIL_FIELDS = "id,title,main_picture,alternative_titles,start_date,media_type,mean,status,num_episodes,synopsis,genres,average_episode_duration,my_list_status"
 
 interface MalApiService {
     @GET("v2/users/@me/animelist")
