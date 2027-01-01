@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_51211_details">Anime opened from My List use the correct catalog ID. Saved titles appear immediately, incomplete information refreshes in the background, and MyAnimeList provides backup details when the main source is unavailable.</string>
+    <string name="changelog_51211_details_title">More reliable anime details</string>
+    <string name="changelog_51211_loading">Temporary connection failures retry once. Schedule and seasonal lists have more time to load every page, and temporary source outages recover sooner.</string>
+    <string name="changelog_51211_loading_title">Better loading and recovery</string>
+    <string name="changelog_51212_data">Refreshed schedules remove cancelled broadcasts. Seasonal sources load every page, search keeps one source while paging, and changing seasons clears outdated titles.</string>
+    <string name="changelog_51212_data_title">Accurate schedules and discovery</string>
+    <string name="changelog_51212_sources">Deleted sources stay deleted, failed saves preserve the editor, and the browser offers reload and connection recovery. Cleared notifications stay cleared and account changes remove the previous account’s history.</string>
+    <string name="changelog_51212_sources_title">Better sources and notifications</string>
+    <string name="changelog_51212_tools">Progress actions preserve existing episode counts. Watch statistics use your episode durations, daily tools update at midnight, and tracked titles keep their offline details.</string>
+    <string name="changelog_51212_tools_title">More reliable personal tools</string>
+</resources>

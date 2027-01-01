@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_51211_details">Anime otvoren iz Moje liste koristi pravi ID kataloga. Sačuvani naslovi se prikazuju odmah, nepotpune informacije se dopunjuju u pozadini, a MyAnimeList pruža rezervne detalje kada glavni izvor nije dostupan.</string>
+    <string name="changelog_51211_details_title">Pouzdaniji detalji animea</string>
+    <string name="changelog_51211_loading">Privremena greška veze pokreće još jedan pokušaj. Raspored i sezonske liste imaju više vremena za učitavanje svih stranica, a privremeni prekidi izvora se brže proveravaju.</string>
+    <string name="changelog_51211_loading_title">Bolje učitavanje i oporavak</string>
+    <string name="changelog_51212_data">Osvežen raspored uklanja otkazana emitovanja. Sezonski izvori učitavaju sve stranice, pretraga zadržava isti izvor pri listanju, a promena sezone uklanja zastarele naslove.</string>
+    <string name="changelog_51212_data_title">Tačniji raspored i otkrivanje animea</string>
+    <string name="changelog_51212_sources">Obrisani izvori se ne vraćaju, greška pri čuvanju ostavlja editor otvoren, a browser omogućava ponovno učitavanje posle greške veze. Obrisana obaveštenja se ne ponavljaju, a promena naloga uklanja prethodnu istoriju obaveštenja.</string>
+    <string name="changelog_51212_sources_title">Bolji izvori i obaveštenja</string>
+    <string name="changelog_51212_tools">Akcije napretka čuvaju postojeći broj epizoda. Statistika koristi tvoje trajanje epizoda, dnevni alati se osvežavaju u ponoć, a praćeni naslovi zadržavaju detalje za rad bez veze.</string>
+    <string name="changelog_51212_tools_title">Pouzdaniji lični alati</string>
+</resources>

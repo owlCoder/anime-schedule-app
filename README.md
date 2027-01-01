@@ -120,10 +120,20 @@ Without signing properties you can still validate the release configuration with
 
 ## Version
 
-Current release: **5.12.11** (version code **48**, December 31, 2026).
+Current release: **5.12.13** (version code **50**, January 1, 2027).
 
 The app version is defined by `versionName` / `versionCode` in [app/build.gradle.kts](app/build.gradle.kts); the
 in-app changelog (Settings → Changelog) lists what changed in each release.
+
+### Fixed in 5.12.13
+
+- Titles opened from My List use the right catalog, show at once and keep their details offline; MyAnimeList
+  answers when the other sources cannot.
+- Cancelled broadcasts leave the schedule, seasons load every page and search stays with one source.
+- Deleted watch sources and cleared alerts stay gone, and the in-app browser can reload.
+- Episode counts are never lowered and watch hours use your own episode durations.
+
+See the [release validation](docs/release-5.12.13.md).
 
 ### New in 5.12.11
 
