@@ -23,6 +23,8 @@ fixes were written again here from its release notes, on top of the redesign. Th
 
 - The starting watch sources are offered once, a failed save keeps the editor open, and the in-app browser has
   reload and an error page.
+- In-app browser links for titles of more than one word opened a black screen: the address was decoded twice.
+  Found while checking the release build.
 - Removed alerts are not raised again, and signing in to another account clears the previous history.
 
 ## Personal tools
@@ -41,3 +43,6 @@ Console setting and not part of this source.
 - Instrumented suite on an API 36 emulator: 139 of 140 passed in one run. The remaining test,
   `relatedFinderFiltersAndOpensLoadedAnimeInOneSheet`, depends on keyboard dismissal timing and passed three times
   out of three on its own.
+- Signed release build on the same emulator: onboarding, schedule, details, season list, search, deleting every
+  watch source, the browser error page and the changelog. The in-app browser fixes came out of this check and were
+  verified on the rebuilt APK; the instrumented suite was run before them.

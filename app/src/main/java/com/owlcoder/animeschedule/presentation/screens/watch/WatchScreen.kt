@@ -72,7 +72,8 @@ fun WatchScreen(
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var isLoading by remember { mutableStateOf(true) }
-    var loadFailed by remember { mutableStateOf(false) }
+    // The address that could not be opened, or null while the page is fine.
+    var failedUrl by remember { mutableStateOf<String?>(null) }
     var isVideoFullscreen by remember { mutableStateOf(false) }
     var fullscreenChromeClient by remember { mutableStateOf<VideoFullscreenChromeClient?>(null) }
     val context = LocalContext.current
@@ -86,7 +87,7 @@ fun WatchScreen(
 
     fun reloadPage() {
         val active = webView ?: return
-        loadFailed = false
+        failedUrl = null
         isLoading = true
         // A page that never loaded has nothing to reload.
         if (active.url == null && isWebUrl(url)) active.loadUrl(url) else active.reload()
@@ -136,7 +137,8 @@ fun WatchScreen(
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                 super.onPageStarted(view, url, favicon)
-                                loadFailed = false
+                                // Chromium also reports a start for its own error page, at the same address.
+                                if (url != failedUrl) failedUrl = null
                             }
 
                             override fun onReceivedError(
@@ -147,7 +149,7 @@ fun WatchScreen(
                                 super.onReceivedError(view, request, error)
                                 // A missing image or blocked advert leaves the page usable.
                                 if (request?.isForMainFrame == true) {
-                                    loadFailed = true
+                                    failedUrl = request.url.toString()
                                     isLoading = false
                                 }
                             }
@@ -227,7 +229,7 @@ fun WatchScreen(
                 }
             }
 
-            if (loadFailed) {
+            if (failedUrl != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

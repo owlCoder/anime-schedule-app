@@ -14,8 +14,9 @@ sealed class Screen(val route: String) {
     data class Watch(val url: String = "") : Screen("watch/{url}") {
         companion object {
             const val ROUTE = "watch/{url}"
+            /** Navigation decodes the argument once, so spaces must travel as %20 rather than "+". */
             fun createRoute(url: String) =
-                "watch/${java.net.URLEncoder.encode(url, "UTF-8")}"
+                "watch/${java.net.URLEncoder.encode(url, "UTF-8").replace("+", "%20")}"
         }
     }
 }

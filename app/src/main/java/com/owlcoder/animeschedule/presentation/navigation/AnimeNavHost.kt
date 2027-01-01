@@ -157,8 +157,8 @@ fun AnimeNavHost(
             popEnterTransition = { popEnter },
             popExitTransition = { popExit },
         ) { backStackEntry ->
-            val encodedUrl = backStackEntry.arguments?.getString("url").orEmpty()
-            val url = java.net.URLDecoder.decode(encodedUrl, "UTF-8")
+            // Already decoded; decoding again would turn the search term back into spaces.
+            val url = backStackEntry.arguments?.getString("url").orEmpty()
             WatchScreen(
                 url = url,
                 onBack = { navController.popBackStack() },
